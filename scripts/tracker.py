@@ -30,7 +30,16 @@ H, D = 3600, 86400
 HOME = CFG.get("home", "DNC")
 SQ = {"home_daily": True, "opponents_daily": True, "rolling": True, "rolling_only": [], "safety_margin": 30, **(CFG.get("squads") or {})}
 TIERS = CFG.get("tiers") or {"A": {"every_hours": 1, "alliances": [HOME]}, "B": {"every_hours": 2, "count": 11}, "C": {"every_hours": 6}}
-EVERY = {k: int(v.get("every_hours", 1)) for k, v in TIERS.items()}
+def every_for(n_keys):
+    """Poll interval per tier. every_hours is a number, or a list by number of keys set: [1 key, 2 keys, 3+ keys]."""
+    out = {}
+    for k, v in TIERS.items():
+        e = v.get("every_hours", 1)
+        out[k] = int(e[min(n_keys, len(e)) - 1] if isinstance(e, list) else e)
+    return out
+
+
+EVERY = every_for(1)
 SLACK = 15 * 60  # a run a few minutes early still counts as due
 HIST_SHARDS = 16
 SLEEP = float(os.environ.get("LAT_SLEEP", "0.25"))
@@ -332,8 +341,12 @@ def rolling(keys, budget, tmap):
     st = squad_tiers()
     only = set(SQ.get("rolling_only") or []) or {t for t, tier in tmap.items() if tier in st}
     day = NOW_TS // D
-    cand = [(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and (not only or r["tag"] in only) and (squads.get(u) or {}).get("at", 0) // D != day]
-    cand.sort(key=lambda x: ((squads.get(x[0]) or {}).get("at", 0) // D, -(x[1].get("power") or 0)))  # oldest reading first, strongest on ties
+    fresh = lambda u: (squads.get(u) or {}).get("at", 0) // D == day
+    order = lambda x: ((squads.get(x[0]) or {}).get("at", 0) // D, -(x[1].get("power") or 0))  # oldest reading first, strongest on ties
+    cand = sorted([(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and (not only or r["tag"] in only) and not fresh(u)], key=order)
+    if len(cand) < budget and not SQ.get("rolling_only") and SQ.get("spill_over", True):
+        # everyone in the main tiers is read today: spend the rest on the other tracked alliances
+        cand += sorted([(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and r["tag"] not in only and not fresh(u)], key=order)
     done = 0
     for uid, r in cand[:budget]:
         try:
@@ -560,6 +573,8 @@ def main():
     run = {"at": iso(NOW_TS)}
     skipped = []
     if keys:
+        EVERY.update(every_for(len(keys.keys)))
+        run["keys_set"] = len(keys.keys)
         tmap = tier_map()
         skipped, polled = hourly(keys, tmap)
         run["polled"] = polled

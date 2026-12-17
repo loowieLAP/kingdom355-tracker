@@ -30,13 +30,20 @@ The project never takes the key below **200 left** (each key's `reserve`), so it
 
 This was checked by simulating three days of hourly runs against a fake API with a 10-alliance KvK enemy. Every day spent exactly 790: 193 member lists of ours, 120 KvK enemy member lists, 98 DNC squads, 91 opponent, 288 rolling.
 
-**Rolling refresh cycle:** our top 10 plus the enemy top 10 is about 1,800 players.
+**More keys:** the schedule adapts to how many key secrets are set. With 2 or more keys, our next 6 alliances and the KvK enemy are polled every hour instead of every 2 hours, and every extra request goes to squads. Simulated days, with a 10-alliance KvK enemy:
 
-| Keys set | Squad lookups a day | Everyone refreshed about every |
-|---|---:|---|
-| Loowie only | ~300 | 6 days |
-| Loowie + Reaper | ~1,100 | 1.6 days |
-| Loowie + Reaper + Shiro | ~1,900 | 1 day (daily) |
+| | 1 key | 3 keys |
+|---|---:|---:|
+| Our top 4, every hour | 96 | 96 |
+| Our next 6 | 72 (every 2 h) | 144 (every hour) |
+| Rest of 355, once a day | 25 | 25 |
+| KvK enemy | 120 (every 2 h) | 240 (every hour) |
+| DNC squads + AD opponent | 189 | 189 |
+| Rolling squads | 288 | **1,696** |
+| **Total** | **790** | **2,390** (800 per key) |
+| Squads of our top 10 + KvK enemy (~1,800 players) refreshed | about every 6 days | **every day** |
+
+Each player is read at most once a day. Once everyone in our top 10 and the KvK enemy has been read, spare lookups go to the rest of the server (`squads.spill_over`). Without a KvK enemy set, that rest of the server gets its squads read too, rotating over a few days.
 
 Without a KvK enemy set, those 120 requests also go to the rolling refresh. Before KvK, `rolling_only` can put the whole rolling budget on chosen alliances.
 
@@ -58,7 +65,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 |---|---|
 | `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
 | `tiers.B.count` | each alliance moved from C to B: **+11** a day |
-| `tiers.*.every_hours` | e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
+| `tiers.*.every_hours` | a number, or a list by number of keys `[1 key, 2 keys, 3+ keys]`; e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
 | `tiers.K.max` | how many KvK enemy alliances are tracked (10) |
 | `squads.rolling_tiers` | whose squads the rolling refresh reads: `["A","B","K"]`; add `"C"` for the whole server (about 1,400 more players) |
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |

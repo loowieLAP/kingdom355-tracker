@@ -16,18 +16,26 @@
       ]
     },
     "B": {
-      "every_hours": 2,
+      "every_hours": [
+        2,
+        1,
+        1
+      ],
       "count": 6,
-      "_note": "the next 6 alliances by power: with tier A, our top 10"
+      "_note": "the next 6 alliances by power (with tier A, our top 10): every 2 hours with 1 key, every hour with 2 or more"
     },
     "C": {
       "every_hours": 24,
       "_note": "every other alliance in the list: read once a day so the top-10 ranking stays right; no squad lookups"
     },
     "K": {
-      "every_hours": 2,
+      "every_hours": [
+        2,
+        1,
+        1
+      ],
       "max": 10,
-      "_note": "the KvK enemy's alliances, set on the DNC page's Opponents tab (config/opponents.json -> kvk)"
+      "_note": "the KvK enemy's alliances, set on the DNC page's Opponents tab: every 2 hours with 1 key, every hour with 2 or more"
     }
   },
   "daily_hour_utc": 4,
@@ -43,7 +51,9 @@
       "B",
       "K"
     ],
-    "_rolling_tiers": "Players in these tiers get rolling squad lookups (C = the rest of our server, off by default)."
+    "_rolling_tiers": "Players in these tiers get rolling squad lookups (C = the rest of our server, off by default).",
+    "spill_over": true,
+    "_spill_over": "Once every player in rolling_tiers has been read today, spare lookups go to the rest of the tracked alliances."
   },
   "daily_limit": 1000,
   "keys": [
@@ -104,5 +114,6 @@
     "MOU"
   ],
   "shortlist": [],
-  "_keys": "Each key belongs to the person named in owner. Its value is a repository secret named in secret (Settings > Secrets and variables > Actions), never written in this repository. A key whose secret is missing is skipped. To add someone: add a line here and a secret LAT_KEY_<NAME>, and add the same name to the env list in .github/workflows/tracker.yml."
+  "_keys": "Each key belongs to the person named in owner. Its value is a repository secret named in secret (Settings > Secrets and variables > Actions), never written in this repository. A key whose secret is missing is skipped. To add someone: add a line here and a secret LAT_KEY_<NAME>, and add the same name to the env list in .github/workflows/tracker.yml.",
+  "_tiers": "every_hours is either a number or a list by how many keys are set: [1 key, 2 keys, 3 or more keys]."
 }
