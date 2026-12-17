@@ -30,20 +30,32 @@ The project never takes the key below **200 left** (each key's `reserve`), so it
 
 This was checked by simulating three days of hourly runs against a fake API with a 10-alliance KvK enemy. Every day spent exactly 790: 193 member lists of ours, 120 KvK enemy member lists, 98 DNC squads, 91 opponent, 288 rolling.
 
-**More keys:** the schedule adapts to how many key secrets are set. With 2 or more keys, our next 6 alliances and the KvK enemy are polled every hour instead of every 2 hours, and every extra request goes to squads. Simulated days, with a 10-alliance KvK enemy:
+**More keys:** the schedule adapts to how many key secrets are set (`every_hours` and `count` can be lists `[1 key, 2 keys, 3+ keys]`):
 
 | | 1 key | 3 keys |
-|---|---:|---:|
-| Our top 4, every hour | 96 | 96 |
-| Our next 6 | 72 (every 2 h) | 144 (every hour) |
-| Rest of 355, once a day | 25 | 25 |
-| KvK enemy | 120 (every 2 h) | 240 (every hour) |
-| DNC squads + AD opponent | 189 | 189 |
-| Rolling squads | 288 | **1,696** |
-| **Total** | **790** | **2,390** (800 per key) |
-| Squads of our top 10 + KvK enemy (~1,800 players) refreshed | about every 6 days | **every day** |
+|---|---|---|
+| Our alliances followed closely | top 10 (4 hourly + 6 every 2 h) | **top 20, all hourly** |
+| KvK enemy followed closely | 10 strongest, every 2 h | **10 strongest, hourly** |
+| Rest of 355 and the other enemy tags | once a day | once a day |
 
-Each player is read at most once a day. Once everyone in our top 10 and the KvK enemy has been read, spare lookups go to the rest of the server (`squads.spill_over`). Without a KvK enemy set, that rest of the server gets its squads read too, rotating over a few days.
+Simulated days with 3 keys, our top 20 (~1,775 players) and a 30-tag KvK enemy list (10 followed closely):
+
+| Per day | Requests |
+|---|---:|
+| Our member lists (top 20 hourly + the rest daily) | 495 |
+| Other enemy alliances, once a day | 20 |
+| KvK enemy top 10, hourly | 240 |
+| DNC squads + AD opponent | 189 |
+| Rolling squads | **~1,450** |
+| **Total** | **2,390** (800 per key) |
+
+The rolling pool (our top 20 + the enemy top 10, about 2,600 players without DNC) is read about **every 2 days**. Outside KvK (no enemy set) it's **every day** for the whole top 20. During KvK, `rolling_only` can put all squads on the enemy's alliances plus our top 10, so they're read daily.
+
+**The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 30 of the enemy's tags on the DNC page. Every one is read once a day and ranked by might, and the 10 strongest are followed closely. Nobody needs to work out the top 10.
+
+Each player is read at most once a day. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`).
+
+Without a KvK enemy set, that rest of the server gets its squads read too, rotating over a few days.
 
 Without a KvK enemy set, those 120 requests also go to the rolling refresh. Before KvK, `rolling_only` can put the whole rolling budget on chosen alliances.
 
@@ -66,7 +78,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
 | `tiers.B.count` | each alliance moved from C to B: **+11** a day |
 | `tiers.*.every_hours` | a number, or a list by number of keys `[1 key, 2 keys, 3+ keys]`; e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
-| `tiers.K.max` | how many KvK enemy alliances are tracked (10) |
+| `tiers.K.max`, `tiers.K.max_tags` | how many KvK enemy alliances are followed closely (10), and how many tags are accepted (30) |
 | `squads.rolling_tiers` | whose squads the rolling refresh reads: `["A","B","K"]`; add `"C"` for the whole server (about 1,400 more players) |
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
@@ -105,7 +117,7 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
 ## Opponents and KvK enemy
 `config/opponents.json` is written each morning by the DNC page's sync, from the page's Opponents tab:
 - `ad`, `elixirA`, `elixirB`: `{server, tag}`, fetched once a day with squads.
-- `kvk`: `{server, tags: [...]}`. Its alliances are polled every 2 hours and their players join the rolling squad refresh. They appear on the Server monitoring page as `SERVER:TAG`.
+- `kvk`: `{server, tags: [...]}`, up to 30 tags. All are read once a day; the 10 strongest by might are polled every hour (every 2 hours with 1 key) and their players join the rolling squad refresh. They appear on the Server monitoring page as `SERVER:TAG`.
 
 The tracker can't list another server's alliances (its map endpoints are Pro-only), so editors type the enemy's tags on the page. It can also be edited here by hand.
 

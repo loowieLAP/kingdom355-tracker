@@ -21,12 +21,16 @@
         1,
         1
       ],
-      "count": 6,
-      "_note": "the next 6 alliances by power (with tier A, our top 10): every 2 hours with 1 key, every hour with 2 or more"
+      "count": [
+        6,
+        6,
+        16
+      ],
+      "_note": "the next alliances by power after tier A: 6 more (our top 10) with 1 or 2 keys, 16 more (our top 20) with 3 keys; every 2 hours with 1 key, every hour with 2 or more"
     },
     "C": {
       "every_hours": 24,
-      "_note": "every other alliance in the list: read once a day so the top-10 ranking stays right; no squad lookups"
+      "_note": "every other alliance of 355: read once a day so the ranking stays right; squads only from spare lookups"
     },
     "K": {
       "every_hours": [
@@ -35,7 +39,12 @@
         1
       ],
       "max": 10,
-      "_note": "the KvK enemy's alliances, set on the DNC page's Opponents tab: every 2 hours with 1 key, every hour with 2 or more"
+      "max_tags": 30,
+      "_note": "KvK enemy alliances set on the DNC page's Opponents tab (up to 30 tags): the 10 strongest by might are polled every 2 hours with 1 key, every hour with 2 or more, and get squad lookups"
+    },
+    "KC": {
+      "every_hours": 24,
+      "_note": "the other KvK enemy alliances: read once a day so their ranking stays right"
     }
   },
   "daily_hour_utc": 4,
@@ -115,5 +124,5 @@
   ],
   "shortlist": [],
   "_keys": "Each key belongs to the person named in owner. Its value is a repository secret named in secret (Settings > Secrets and variables > Actions), never written in this repository. A key whose secret is missing is skipped. To add someone: add a line here and a secret LAT_KEY_<NAME>, and add the same name to the env list in .github/workflows/tracker.yml.",
-  "_tiers": "every_hours is either a number or a list by how many keys are set: [1 key, 2 keys, 3 or more keys]."
+  "_tiers": "every_hours and count are either a number or a list by how many keys are set: [1 key, 2 keys, 3 or more keys]."
 }

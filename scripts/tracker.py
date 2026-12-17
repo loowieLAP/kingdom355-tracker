@@ -40,6 +40,7 @@ def every_for(n_keys):
 
 
 EVERY = every_for(1)
+N_KEYS = 1
 SLACK = 15 * 60  # a run a few minutes early still counts as due
 HIST_SHARDS = 16
 SLEEP = float(os.environ.get("LAT_SLEEP", "0.25"))
@@ -142,7 +143,7 @@ def kvk_cfg():
     except Exception:
         return None, []
     server = str(o.get("server") or "").strip()
-    tags = [str(t).strip() for t in (o.get("tags") or []) if str(t).strip()][:int(TIERS.get("K", {}).get("max", 10))]
+    tags = [str(t).strip() for t in (o.get("tags") or []) if str(t).strip()][:int(TIERS.get("K", {}).get("max_tags", 30))]
     return (server, tags) if server and tags and server != str(CFG["server"]) else (None, [])
 
 
@@ -157,10 +158,16 @@ def tier_map():
         return {t: "A" for t in a}
     others = [t for t in CFG["alliances"] if t not in a]
     others.sort(key=lambda t: (allis.get(t) or {}).get("power") or 0, reverse=True)
-    nb = int(TIERS.get("B", {}).get("count", 6))
+    nb = TIERS.get("B", {}).get("count", 6)
+    if isinstance(nb, list): nb = nb[min(N_KEYS, len(nb)) - 1]  # by number of keys set, like every_hours
+    nb = int(nb)
     out = {**{t: "A" for t in a}, **{t: "B" for t in others[:nb]}, **{t: "C" for t in others[nb:]}}
     server, tags = kvk_cfg()
-    for t in tags: out[f"{server}:{t}"] = "K"
+    keys = [f"{server}:{t}" for t in tags]
+    keys.sort(key=lambda k: (allis.get(k) or {}).get("power") or 0, reverse=True)  # unknown ones are read once, then ranked
+    top = int(TIERS.get("K", {}).get("max", 10))
+    for i, k in enumerate(keys):
+        out[k] = "K" if i < top or not (allis.get(k) or {}).get("at") else "KC"
     return out
 
 
@@ -573,7 +580,9 @@ def main():
     run = {"at": iso(NOW_TS)}
     skipped = []
     if keys:
-        EVERY.update(every_for(len(keys.keys)))
+        global N_KEYS
+        N_KEYS = len(keys.keys)
+        EVERY.update(every_for(N_KEYS))
         run["keys_set"] = len(keys.keys)
         tmap = tier_map()
         skipped, polled = hourly(keys, tmap)
