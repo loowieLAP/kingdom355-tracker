@@ -45,6 +45,11 @@
       "secret": "LAT_KEY_2",
       "reserve": 200,
       "_note": "Reaper's key. Used only once LAT_KEY_1 reaches its reserve; keeps 200 free for Reaper's own use."
+    },
+    {
+      "secret": "LAT_KEY_3",
+      "reserve": 200,
+      "_note": "Shiro's key. Used after LAT_KEY_1 and LAT_KEY_2 reach their reserve; keeps 200 free for Shiro's own use."
     }
   ],
   "alliances": [

@@ -54,7 +54,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | `keys[0].reserve` | 200 = the project uses at most 800 a day; 0 = it uses all 1,000 (rolling refresh about every 6 days) |
 | `test_mode: true` | about 100 a day: tier A only, 1 squad lookup per alliance, no opponents, no rolling refresh |
 
-**Second key:** Reaper's key is listed as `LAT_KEY_2` (it needs the repository secret of that name). A second key adds its requests to the rolling refresh: with 800 usable from each key, everyone would be refreshed about every 2–3 days.
+**More keys:** Reaper's key is `LAT_KEY_2` and Shiro's is `LAT_KEY_3` (each needs the repository secret of that name; a missing secret is simply skipped). A second key adds its requests to the rolling refresh: with 800 usable from each key, everyone would be refreshed about every 2–3 days.
 
 ## What it collects
 - **Member lists:** joins and leaves, might, kills, honour, tech and activity points. From these come **contributions** (a member's honour or tech went up since the last poll) and the activity-by-hour table. Tier B and C alliances are polled less often, so their contributions are placed within a 2- or 6-hour window.
