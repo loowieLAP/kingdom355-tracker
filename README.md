@@ -1,26 +1,32 @@
-# Kingdom 355 tracker
+# Server 355 tracker
 
-Daily snapshots of Last Asylum alliances from the Last Asylum Tracker API, kept in this repository, with a small dashboard (`index.html`) published by GitHub Pages.
+Hourly and daily tracking of server 355 alliances from the Last Asylum Tracker API, with a dashboard published by GitHub Pages.
 
-## How it works
-- `.github/workflows/daily.yml` runs every day at 04:15 UTC (and on demand from the **Actions** tab → **Daily snapshot** → **Run workflow**).
-- `scripts/fetch.py` reads `config/alliances.json`, fetches each alliance and its players, and saves `data/snapshots/YYYY-MM-DD/<server>_<TAG>.json`. `data/index.json` lists every day.
-- The workflow commits the new files, so the full history stays in git.
-- API keys are repository secrets (`LAT_KEY_1`, `LAT_KEY_2`, `LAT_KEY_3`). They are never written to a file or a log.
+## What it collects
+- **Every hour** (1 request per alliance): each alliance's member list. Comparing it with the previous hour gives joins and leaves, might change over 24 h, kills, honour, tech, activity points, and **contributions** (a member's honour or tech went up that hour). From these come the per-player activity columns and the alliance activity-by-hour table.
+- **Once a day** at `daily_hour_utc` (1 request per player): every player's squads, saved as a dated snapshot in `data/daily/` so each player's history builds up.
+- Never stored: map coordinates, shields and online flags that the API also returns.
 
-## Test mode (now)
-`max_players_per_alliance` is `1`: only each alliance's strongest player is fetched. That is 2 requests per alliance, about 8 a day for the 4 alliances.
+## Outputs (on the dashboard's Downloads tab)
+`players.csv`, `kvk.csv` (players with confirmed activity in the last 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
 
-To go live, set it to `null` (every member, about 100 requests per alliance) and add the other alliances to the list.
+## Request budget
+| Mode | Per day |
+|---|---|
+| Test mode (now): 4 alliances hourly + 4 squad lookups | about 100 |
+| All 35 alliances hourly | about 840 |
+| Daily squads for every player (about 2,800) | about 2,800 |
+| **Full** | **about 3,650** |
 
-## Sharing the load between keys
-List each key in `config/alliances.json` → `keys`, with the requests it must keep free (`reserve`). Each alliance goes to the first key with enough quota left. Add the matching secret in **Settings → Secrets and variables → Actions**, and a line for it in the workflow's `env:` block if it is beyond `LAT_KEY_3`.
+Full mode needs about 4 keys of 1,000. List them in `config/alliances.json` → `keys` with the requests each must keep free (`reserve`), and add each as a repository secret (`LAT_KEY_1` … `LAT_KEY_4`). A key is used until it reaches its reserve, then the next one takes over. If all keys run out, the remaining squad lookups wait for the next day; the strongest players are looked up first. No requests are spent on quota checks: each answer from the tracker reports what is left.
 
-`LAT_KEY_1` keeps 450 requests free so the DNC page's own morning sync still has its quota.
+## Going live
+In `config/alliances.json` set `"test_mode": false`. Everything in `alliances` is then polled hourly and every player gets a daily squad lookup.
 
 ## Setup
-1. Create the repository on GitHub (public, so the free plan can publish the dashboard) and upload these files.
-2. **Settings → Secrets and variables → Actions → New repository secret**: name `LAT_KEY_1`, value your tracker key.
-3. **Settings → Actions → General → Workflow permissions**: choose **Read and write permissions**.
-4. **Settings → Pages**: Source **Deploy from a branch**, branch `main`, folder `/ (root)`.
-5. **Actions → Daily snapshot → Run workflow** to test it once.
+1. **Settings → Secrets and variables → Actions**: secret `LAT_KEY_1` = your tracker key.
+2. **Settings → Actions → General → Workflow permissions**: **Read and write permissions**.
+3. **Settings → Pages → Source**: **GitHub Actions**.
+4. **Actions → Hourly tracker → Run workflow** (tick "Also look up squads now" for a first full run).
+
+State between runs (latest member lists, 7-day history) is kept in the workflow cache, not in git, so the repository stays small. If the cache is ever lost, activity history restarts but the daily snapshots in `data/daily/` remain.

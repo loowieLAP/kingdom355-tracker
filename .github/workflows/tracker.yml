@@ -1,0 +1,69 @@
+name: Hourly tracker
+
+on:
+  schedule:
+    - cron: "7 * * * *"      # every hour at :07 UTC; the squad lookups run in the daily_hour_utc run (see config)
+  workflow_dispatch:
+    inputs:
+      daily:
+        description: "Also look up squads now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore last run's state
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+      - name: Poll alliances (and squads once a day)
+        env:
+          LAT_KEY_1: ${{ secrets.LAT_KEY_1 }}
+          LAT_KEY_2: ${{ secrets.LAT_KEY_2 }}
+          LAT_KEY_3: ${{ secrets.LAT_KEY_3 }}
+          LAT_KEY_4: ${{ secrets.LAT_KEY_4 }}
+        run: python scripts/tracker.py ${{ inputs.daily && '--daily' || '' }}
+      - name: Keep state for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+      - name: Commit the daily snapshot
+        run: |
+          git config user.name "snapshot-bot"
+          git config user.email "snapshot-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "No new daily snapshot"; exit 0; fi
+          git commit -m "Daily snapshot $(date -u +%F)"
+          git pull --rebase --quiet && git push
+      - name: Build the site
+        run: |
+          mkdir -p site
+          cp index.html site/
+          mkdir -p site/daily && cp -r data/daily/. site/daily/ 2>/dev/null || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,13 +1,58 @@
 {
-  "_comment": "Edit this file to change what is fetched each day. max_players_per_alliance: 1 = test mode (only each alliance's strongest player); null = every member.",
-  "max_players_per_alliance": 1,
+  "_comment": "Edit this file to change what is tracked. While test_mode is true, only test_alliances are polled and only the strongest test_players_per_alliance players get a daily squad lookup.",
+  "server": 355,
+  "test_mode": true,
+  "test_alliances": [
+    "PHX",
+    "WAR",
+    "DNC",
+    "NOVA"
+  ],
+  "test_players_per_alliance": 1,
+  "daily_hour_utc": 4,
   "keys": [
-    {"secret": "LAT_KEY_1", "reserve": 450, "_note": "Loowie's key: keeps 450 requests free for the DNC page's morning sync"}
+    {
+      "secret": "LAT_KEY_1",
+      "reserve": 450,
+      "_note": "Loowie's key: keeps 450 requests free for the DNC page's morning sync"
+    }
   ],
   "alliances": [
-    {"server": 355, "tag": "PHX"},
-    {"server": 355, "tag": "WAR"},
-    {"server": 355, "tag": "DNC"},
-    {"server": 355, "tag": "NOVA"}
-  ]
+    "DoQC",
+    "DNC",
+    "HOOD",
+    "WAR",
+    "VUC",
+    "PHX",
+    "RAV",
+    "TOX",
+    "FALL",
+    "ORDA",
+    "VOID",
+    "ROT",
+    "NOVA",
+    "HAWK",
+    "WHT",
+    "777",
+    "TMST",
+    "Chil",
+    "PHL",
+    "NBND",
+    "WTF",
+    "AL3M",
+    "2GR",
+    "Ruhr",
+    "DRO",
+    "whnb",
+    "ERZA",
+    "Btk",
+    "DPs",
+    "DARK",
+    "Jogo",
+    "KK9",
+    "RUU",
+    "Fra",
+    "MOU"
+  ],
+  "shortlist": []
 }
