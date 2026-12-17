@@ -1,20 +1,45 @@
 {
-  "_comment": "Edit this file to change what is tracked. While test_mode is true, only test_alliances are polled and only the strongest test_players_per_alliance players get a daily squad lookup.",
+  "_comment": "Edit this file to change what is tracked. See README for what each setting costs in API requests.",
   "server": 355,
-  "test_mode": true,
-  "test_alliances": [
-    "PHX",
-    "WAR",
-    "DNC",
-    "NOVA"
-  ],
+  "home": "DNC",
+  "test_mode": false,
+  "_test_mode": "When true: only tier A alliances are polled, only the strongest test_players_per_alliance home players get squads, no opponents, no rolling refresh.",
   "test_players_per_alliance": 1,
+  "tiers": {
+    "A": {
+      "every_hours": 1,
+      "alliances": [
+        "DNC",
+        "PHX",
+        "WAR",
+        "NOVA"
+      ]
+    },
+    "B": {
+      "every_hours": 2,
+      "count": 11,
+      "_note": "the next 11 alliances by power"
+    },
+    "C": {
+      "every_hours": 6,
+      "_note": "everything else in alliances"
+    }
+  },
   "daily_hour_utc": 4,
+  "squads": {
+    "home_daily": true,
+    "opponents_daily": true,
+    "rolling": true,
+    "rolling_only": [],
+    "safety_margin": 30,
+    "_rolling_only": "Leave empty to cycle through every tracked player. Before KvK, list enemy alliance tags here to spend the rolling budget on them only."
+  },
+  "daily_limit": 1000,
   "keys": [
     {
       "secret": "LAT_KEY_1",
-      "reserve": 450,
-      "_note": "Loowie's key: keeps 450 requests free for the DNC page's morning sync"
+      "reserve": 0,
+      "_note": "Loowie's key. The DNC page now reads from this project, so it needs no reserve."
     }
   ],
   "alliances": [

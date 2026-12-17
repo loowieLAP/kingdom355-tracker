@@ -2,11 +2,11 @@ name: Hourly tracker
 
 on:
   schedule:
-    - cron: "7 * * * *"      # every hour at :07 UTC; the squad lookups run in the daily_hour_utc run (see config)
+    - cron: "7 * * * *"      # every hour at :07 UTC; tiers, the daily pass and the rolling squad refresh are decided in scripts/tracker.py
   workflow_dispatch:
     inputs:
       daily:
-        description: "Also look up squads now"
+        description: "Run the daily pass now (home squads, opponents, snapshot)"
         type: boolean
         default: false
 
@@ -36,7 +36,7 @@ jobs:
           path: state
           key: state-${{ github.run_id }}
           restore-keys: state-
-      - name: Poll alliances (and squads once a day)
+      - name: Poll alliances, look up squads
         env:
           LAT_KEY_1: ${{ secrets.LAT_KEY_1 }}
           LAT_KEY_2: ${{ secrets.LAT_KEY_2 }}
@@ -57,6 +57,16 @@ jobs:
           if git diff --cached --quiet; then echo "No new daily snapshot"; exit 0; fi
           git commit -m "Daily snapshot $(date -u +%F)"
           git pull --rebase --quiet && git push
+      # config/opponents.json is pushed each morning by the DNC page's sync; the next run picks it up
+      - name: Publish the files the DNC page reads (branch "latest", replaced each run)
+        run: |
+          cd latest
+          git init -q -b latest
+          git config user.name "snapshot-bot"
+          git config user.email "snapshot-bot@users.noreply.github.com"
+          git add -A
+          git commit -qm "Latest data $(date -u +'%F %H:%M') UTC"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" latest
       - name: Build the site
         run: |
           mkdir -p site

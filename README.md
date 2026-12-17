@@ -1,32 +1,82 @@
 # Server 355 tracker
 
-Hourly and daily tracking of server 355 alliances from the Last Asylum Tracker API, with a dashboard published by GitHub Pages.
+Tracks server 355 alliances from the Last Asylum Tracker API with **one key of 1,000 requests a day**, and publishes:
+- a dashboard on GitHub Pages;
+- dated daily snapshots in `data/daily/`;
+- the files the [DNC] page reads, on the `latest` branch.
+
+This project is the only thing that calls the tracker. The DNC page's morning sync reads its data from here and spends no requests.
+
+## Where the 1,000 daily requests go
+
+Every call costs 1 request: one alliance member list, or one player's squads. The quota resets at **00:00 UTC** (01:00 Paris). No requests are spent on quota checks, because each answer reports what is left.
+
+| What | How it's counted | Requests a day | Share |
+|---|---|---:|---:|
+| **Tier A member lists**: DNC, PHX, WAR, NOVA, every hour | 4 alliances × 24 runs | **96** | 10% |
+| **Tier B member lists**: the next 11 alliances by power, every 2 hours | 11 × 12 runs | **132** | 13% |
+| **Tier C member lists**: the other 20 alliances, every 6 hours | 20 × 4 runs | **80** | 8% |
+| **DNC squads**: every DNC player, once a day (around 05:07 Paris) | ~99 players | **~99** | 10% |
+| **Opponent**: member list + every player's squads, once a day | 1 + ~70 players per opponent | **~71** each | 7% each |
+| **Rolling squad refresh**: everyone else, oldest reading first | whatever is left | **~490** | 49% |
+| **Safety margin**: never spent | fixed | **30** | 3% |
+| **Total** | | **1,000** | |
+
+This was checked by simulating three days of hourly runs against a fake API: every day used exactly 970 requests (1,000 minus the margin).
+
+The rolling refresh reads about 490 squads a day. With about 2,800 tracked players, **everyone's squads are refreshed about every 6 days**, the oldest readings first and the strongest players first on ties. With two opponents set (for example Alliance Duel plus an Elixir team), the rolling part drops to about 420 a day, about every 7 days. If the same alliance is set twice, it is fetched only once.
+
+### How each run decides what to spend
+Runs happen every hour at :07 UTC.
+1. **Member lists:** poll every alliance that is due for its tier.
+2. **Daily pass:** in the first run at or after `daily_hour_utc` (04:00 UTC), look up DNC squads, fetch the opponents and save the day's snapshot. If GitHub skips that run, the next run does it. A newly set opponent is fetched at the next run, without waiting for the daily pass.
+3. **Rolling squads:** the run computes its share of what's left:
+   - start from the requests left today;
+   - take off the member-list polls still to come today, the safety margin, and the daily pass if it hasn't run yet;
+   - divide by the runs left before 00:00 UTC.
+
+   So early runs never starve later polls, and the last run of the day spends whatever is left.
+
+Each run's spending, broken down by purpose, is in `site/data/meta.json` and `latest/server.json` → `run.spent` and `run.spent_today`.
+
+### Tuning (`config/alliances.json`)
+| Setting | Effect on requests |
+|---|---|
+| `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
+| `tiers.B.count` | each alliance moved from C to B: **+8** a day |
+| `tiers.*.every_hours` | e.g. tier B every 3 hours instead of 2: **−44** a day |
+| `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
+| `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
+| `squads.safety_margin` | requests left unspent each day |
+| `test_mode: true` | about 100 a day: tier A only, 1 squad lookup per alliance, no opponents, no rolling refresh |
+
+Adding a second key (another person's own key as `LAT_KEY_2`, listed under `keys`) adds its 1,000 to the rolling refresh: everyone would then be refreshed about every 2 days.
 
 ## What it collects
-- **Every hour** (1 request per alliance): each alliance's member list. Comparing it with the previous hour gives joins and leaves, might change over 24 h, kills, honour, tech, activity points, and **contributions** (a member's honour or tech went up that hour). From these come the per-player activity columns and the alliance activity-by-hour table.
-- **Once a day** at `daily_hour_utc` (1 request per player): every player's squads, saved as a dated snapshot in `data/daily/` so each player's history builds up.
-- Never stored: map coordinates, shields and online flags that the API also returns.
+- **Member lists:** joins and leaves, might, kills, honour, tech and activity points. From these come **contributions** (a member's honour or tech went up since the last poll) and the activity-by-hour table. Tier B and C alliances are polled less often, so their contributions are placed within a 2- or 6-hour window.
+- **Squads:** each player's squad mights, with the date they were read.
+- **Never stored:** map coordinates, shields and online flags that the API also returns.
 
-## Outputs (on the dashboard's Downloads tab)
-`players.csv`, `kvk.csv` (players with confirmed activity in the last 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
+## Outputs
+- **Dashboard downloads:** `players.csv`, `kvk.csv` (players with confirmed activity in 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
+- **`data/daily/YYYY-MM-DD.json.gz`:** one snapshot a day of every tracked player (alliance, level, might, kills, squads and their reading time, contributions in 24 h, activity points), committed to `main`.
+- **`latest` branch** (replaced every run, so it adds nothing to the history):
 
-## Request budget
-| Mode | Per day |
-|---|---|
-| Test mode (now): 4 alliances hourly + 4 squad lookups | about 100 |
-| All 35 alliances hourly | about 840 |
-| Daily squads for every player (about 2,800) | about 2,800 |
-| **Full** | **about 3,650** |
+  | File | Contents |
+  |---|---|
+  | `dnc.json` | DNC players in the page's own format |
+  | `opp_ad.json`, `opp_elixirA.json`, `opp_elixirB.json` | opponents in the same format |
+  | `server.json` | per-alliance daily series, the current table, activity by hour, recent joins and leaves |
+  | `players.json` | search index |
+  | `hist/00.json` … `hist/15.json` | every player's daily history, split by player id |
 
-Full mode needs about 4 keys of 1,000. List them in `config/alliances.json` → `keys` with the requests each must keep free (`reserve`), and add each as a repository secret (`LAT_KEY_1` … `LAT_KEY_4`). A key is used until it reaches its reserve, then the next one takes over. If all keys run out, the remaining squad lookups wait for the next day; the strongest players are looked up first. No requests are spent on quota checks: each answer from the tracker reports what is left.
-
-## Going live
-In `config/alliances.json` set `"test_mode": false`. Everything in `alliances` is then polled hourly and every player gets a daily squad lookup.
+## Opponents
+`config/opponents.json` is written each morning by the DNC page's sync from the page's Opponents tab. It can also be edited here by hand.
 
 ## Setup
-1. **Settings → Secrets and variables → Actions**: secret `LAT_KEY_1` = your tracker key.
-2. **Settings → Actions → General → Workflow permissions**: **Read and write permissions**.
-3. **Settings → Pages → Source**: **GitHub Actions**.
-4. **Actions → Hourly tracker → Run workflow** (tick "Also look up squads now" for a first full run).
+1. **Settings → Secrets and variables → Actions**: add secret `LAT_KEY_1` = your tracker key.
+2. **Settings → Actions → General → Workflow permissions**: choose **Read and write permissions**.
+3. **Settings → Pages → Source**: choose **GitHub Actions**.
+4. **Actions → Hourly tracker → Run workflow**, and tick "Run the daily pass now" for a first full run.
 
-State between runs (latest member lists, 7-day history) is kept in the workflow cache, not in git, so the repository stays small. If the cache is ever lost, activity history restarts but the daily snapshots in `data/daily/` remain.
+**State between runs** (latest member lists, 7-day activity, squad readings) is kept in the workflow cache, not in git, so the repository stays small. If the cache is lost, the activity history and squad readings start again, but the daily snapshots in `data/daily/` remain.
