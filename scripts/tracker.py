@@ -517,6 +517,14 @@ def build_latest(keys, run_info):
         best = [r["Best squad"] for r in ms if r["Best squad"] != ""]
         table.append({"tag": tag, "server": a.get("server") or str(CFG["server"]), "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": a.get("every", 1), "members": a.get("members"), "power": a.get("power"),
                       "might": sum(r["Might"] or 0 for r in ms), "sq_med": med(best), "sq_n": len(best), "active24": sum(1 for r in ms if r["Activity 24h"] == "Confirmed"), "polled": iso(a.get("at"))})
+    if days:  # alliances only known from the latest snapshot (e.g. before the first live poll)
+        li = len(days) - 1
+        for tag, a in (days[-1][2] or {}).items():
+            if any(x["tag"] == tag for x in table) or tag not in series: continue
+            sr = series[tag]
+            table.append({"tag": tag, "server": split_key(tag)[0], "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": EVERY.get(a.get("tier") or "A", 1),
+                          "members": sr["members"][li], "power": a.get("power") or sr["might"][li], "might": sr["might"][li], "sq_med": sr["sq_med"][li],
+                          "sq_n": sum(1 for r in days[-1][1] if r["tag"] == tag and r["sq"]), "active24": 0, "polled": None})
     table.sort(key=lambda x: x["power"] or 0, reverse=True)
     ch = sorted(load("changes.json", []), key=lambda c: c[0], reverse=True)[:300]
     dump(LATEST / "server.json", {"updated": iso(NOW_TS), "server": CFG["server"], "home": HOME, "days": dates, "series": series, "table": table,
