@@ -73,6 +73,7 @@ class Keys:
             sys.exit("No API key: add a repository secret named " + CFG["keys"][0]["secret"])
         self.used = 0
         self.spent = {}  # what this run spent, by purpose
+        self.by_key = {}  # and by key
 
     def left(self, secret):
         b = self.book.get(secret)
@@ -116,6 +117,7 @@ class Keys:
             self.book[secret]["remaining"] -= 1
         else:
             self.book[secret] = {"date": TODAY, "remaining": self.limit - 1}
+        self.by_key[secret] = self.by_key.get(secret, 0) + 1
         return data
 
 
@@ -543,6 +545,8 @@ def main():
             done, pool = rolling(keys, budget) if budget else (0, 0)
             run["rolling"] = {"budget": budget, "done": done, "reserve_for_rest_of_day": reserve, "runs_left": runs_left}
         run["spent"] = keys.spent
+        owner = {k["secret"]: k.get("owner", k["secret"]) for k in CFG["keys"]}
+        run["spent_by_key"] = {owner[s]: n for s, n in keys.by_key.items()}
         save("keys.json", keys.book)
         log = load("spend_log.json", [])
         log.append([iso(NOW_TS), keys.spent]); save("spend_log.json", [x for x in log if x[0] >= iso(NOW_TS - 8 * D)])

@@ -11,7 +11,7 @@ This project is the only thing that calls the tracker. The DNC page's morning sy
 
 Every call costs 1 request: one alliance member list, or one player's squads. The quota resets at **00:00 UTC** (01:00 Paris). No requests are spent on quota checks, because each answer reports what is left.
 
-The project never takes the key below **200 left** (`keys[0].reserve`), so it spends at most 800 a day. Those 200 stay free for anything else, such as the DNC page's fallback if GitHub is down for a day.
+The project never takes the key below **200 left** (each key's `reserve`), so it spends at most 800 a day. Those 200 stay free for anything else, such as the DNC page's fallback if GitHub is down for a day.
 
 | What | How it's counted | Requests a day | Share of 1,000 |
 |---|---|---:|---:|
@@ -22,7 +22,7 @@ The project never takes the key below **200 left** (`keys[0].reserve`), so it sp
 | **Opponent**: member list + every player's squads, once a day | 1 + ~70 players per opponent | **~71** each | 7% each |
 | **Rolling squad refresh**: everyone else, oldest reading first | whatever is left | **~312** | 31% |
 | **Safety margin**: never spent | `squads.safety_margin` | **10** | 1% |
-| **Kept free**: never touched by this project | `keys[0].reserve` | **200** | 20% |
+| **Kept free**: never touched by this project | `keys[].reserve` | **200** | 20% |
 | **Total** | | **1,000** | |
 
 This was checked by simulating three days of hourly runs against a fake API. Every day spent exactly 790: 308 member lists, 98 DNC squads, 71 opponent, 313 rolling.
@@ -51,10 +51,17 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
 | `squads.safety_margin` | requests left unspent each day |
-| `keys[0].reserve` | 200 = the project uses at most 800 a day; 0 = it uses all 1,000 (rolling refresh about every 6 days) |
+| `keys[].reserve` | 200 = the project uses at most 800 a day; 0 = it uses all 1,000 (rolling refresh about every 6 days) |
 | `test_mode: true` | about 100 a day: tier A only, 1 squad lookup per alliance, no opponents, no rolling refresh |
 
-**More keys:** Reaper's key is `LAT_KEY_2` and Shiro's is `LAT_KEY_3` (each needs the repository secret of that name; a missing secret is simply skipped). A second key adds its requests to the rolling refresh: with 800 usable from each key, everyone would be refreshed about every 2–3 days.
+## Keys and who owns them
+| Owner | Repository secret | Kept free for the owner | Used by this project |
+|---|---|---:|---:|
+| Loowie | `LAT_KEY_LOOWIE` | 200 | up to 800 a day, first |
+| Reaper | `LAT_KEY_REAPER` | 200 | up to 800 a day, after Loowie's |
+| Shiro | `LAT_KEY_SHIRO` | 200 | up to 800 a day, after Reaper's |
+
+Keys are used in that order. A key whose secret isn't set is skipped. The values live only in GitHub secrets, never in this repository. Each extra key adds its requests to the rolling squad refresh: with three keys (up to 2,400 a day), everyone's squads are refreshed about every 1–2 days. To add someone, add an entry under `keys` in `config/alliances.json` and a secret `LAT_KEY_<NAME>`, and add that name to the `env` list in `.github/workflows/tracker.yml`. Each run's spending by key owner is in `run.spent_by_key`.
 
 ## What it collects
 - **Member lists:** joins and leaves, might, kills, honour, tech and activity points. From these come **contributions** (a member's honour or tech went up since the last poll) and the activity-by-hour table. Tier B and C alliances are polled less often, so their contributions are placed within a 2- or 6-hour window.
@@ -78,7 +85,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 `config/opponents.json` is written each morning by the DNC page's sync from the page's Opponents tab. It can also be edited here by hand.
 
 ## Setup
-1. **Settings → Secrets and variables → Actions**: add secret `LAT_KEY_1` = your tracker key.
+1. **Settings → Secrets and variables → Actions**: add the secrets `LAT_KEY_LOOWIE`, `LAT_KEY_REAPER` and `LAT_KEY_SHIRO`, each with that person's tracker key.
 2. **Settings → Actions → General → Workflow permissions**: choose **Read and write permissions**.
 3. **Settings → Pages → Source**: choose **GitHub Actions**.
 4. **Actions → Hourly tracker → Run workflow**, and tick "Run the daily pass now" for a first full run.

@@ -38,10 +38,10 @@ jobs:
           restore-keys: state-
       - name: Poll alliances, look up squads
         env:
-          LAT_KEY_1: ${{ secrets.LAT_KEY_1 }}
-          LAT_KEY_2: ${{ secrets.LAT_KEY_2 }}
-          LAT_KEY_3: ${{ secrets.LAT_KEY_3 }}
-          LAT_KEY_4: ${{ secrets.LAT_KEY_4 }}
+          # one secret per key owner; see config/alliances.json -> keys
+          LAT_KEY_LOOWIE: ${{ secrets.LAT_KEY_LOOWIE }}
+          LAT_KEY_REAPER: ${{ secrets.LAT_KEY_REAPER }}
+          LAT_KEY_SHIRO: ${{ secrets.LAT_KEY_SHIRO }}
         run: python scripts/tracker.py ${{ inputs.daily && '--daily' || '' }}
       - name: Keep state for the next run
         if: always()

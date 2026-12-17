@@ -37,19 +37,22 @@
   "daily_limit": 1000,
   "keys": [
     {
-      "secret": "LAT_KEY_1",
+      "owner": "Loowie",
+      "secret": "LAT_KEY_LOOWIE",
       "reserve": 200,
-      "_note": "Loowie's key. The project never takes it below 200 left, so it uses at most 800 a day; the 200 stay free for anything else (e.g. the DNC page's fallback if GitHub is down)."
+      "_note": "Used first. The project never takes it below 200 left, so it uses at most 800 a day."
     },
     {
-      "secret": "LAT_KEY_2",
+      "owner": "Reaper",
+      "secret": "LAT_KEY_REAPER",
       "reserve": 200,
-      "_note": "Reaper's key. Used only once LAT_KEY_1 reaches its reserve; keeps 200 free for Reaper's own use."
+      "_note": "Used once Loowie's key reaches its reserve; keeps 200 free for Reaper's own use."
     },
     {
-      "secret": "LAT_KEY_3",
+      "owner": "Shiro",
+      "secret": "LAT_KEY_SHIRO",
       "reserve": 200,
-      "_note": "Shiro's key. Used after LAT_KEY_1 and LAT_KEY_2 reach their reserve; keeps 200 free for Shiro's own use."
+      "_note": "Used once Reaper's key reaches its reserve; keeps 200 free for Shiro's own use."
     }
   ],
   "alliances": [
@@ -89,5 +92,6 @@
     "Fra",
     "MOU"
   ],
-  "shortlist": []
+  "shortlist": [],
+  "_keys": "Each key belongs to the person named in owner. Its value is a repository secret named in secret (Settings > Secrets and variables > Actions), never written in this repository. A key whose secret is missing is skipped. To add someone: add a line here and a secret LAT_KEY_<NAME>, and add the same name to the env list in .github/workflows/tracker.yml."
 }
