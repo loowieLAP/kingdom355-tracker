@@ -1,0 +1,36 @@
+name: Daily snapshot
+
+on:
+  schedule:
+    - cron: "15 4 * * *"   # 04:15 UTC = 05:15 Paris, after the tracker quota resets at 00:00 UTC
+  workflow_dispatch: {}     # "Run workflow" button for a manual run
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch alliances
+        env:
+          LAT_KEY_1: ${{ secrets.LAT_KEY_1 }}
+          LAT_KEY_2: ${{ secrets.LAT_KEY_2 }}
+          LAT_KEY_3: ${{ secrets.LAT_KEY_3 }}
+        run: python scripts/fetch.py
+      - name: Save the snapshot
+        run: |
+          git config user.name "snapshot-bot"
+          git config user.email "snapshot-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Snapshot $(date -u +%F)"
+          git push

@@ -1,0 +1,13 @@
+{
+  "_comment": "Edit this file to change what is fetched each day. max_players_per_alliance: 1 = test mode (only each alliance's strongest player); null = every member.",
+  "max_players_per_alliance": 1,
+  "keys": [
+    {"secret": "LAT_KEY_1", "reserve": 450, "_note": "Loowie's key: keeps 450 requests free for the DNC page's morning sync"}
+  ],
+  "alliances": [
+    {"server": 355, "tag": "PHX"},
+    {"server": 355, "tag": "WAR"},
+    {"server": 355, "tag": "DNC"},
+    {"server": 355, "tag": "NOVA"}
+  ]
+}

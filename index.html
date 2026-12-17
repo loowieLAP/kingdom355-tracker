@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingdom 355 tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#252e3a;--panel:#c9d1dc;--edge:#98a6b8;--card:#e4eaf2;--ink:#25324a;--mut:#53668a;--b1:#0C447C;--b2:#378ADD;--b3:#85B7EB;--b4:#B5D4F4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:14px auto;padding:18px;background:var(--panel);border:3px solid var(--edge);border-radius:24px}
+.bar{background:linear-gradient(90deg,#a3bfe4,#cddcf0 55%,#b4c9e7);border:3px solid #7c9cc7;border-radius:14px;padding:10px 16px;margin:0 0 14px}
+h1,h2{font:400 30px/1.1 "Lilita One",system-ui,sans-serif;color:#fff;margin:0;text-shadow:0 3px 0 #1b2740,2px 2px 0 #1b2740,-2px 2px 0 #1b2740,2px -2px 0 #1b2740,-2px -2px 0 #1b2740}
+h2{font-size:24px}
+.sub{color:var(--ink);font-weight:600;margin:4px 0 0}
+.note{background:#fff3cd;border:2px solid #e0b53a;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-weight:600}
+.card{background:var(--card);border:2px solid var(--edge);border-radius:16px;padding:14px;margin:0 0 16px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:0 0 12px}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) 46px;gap:10px;align-items:center;margin:0 0 4px}
+.row b{font-size:15px}.row .t{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.stk{display:flex;gap:2px;height:28px}.stk div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
+.stk div:first-child{border-radius:5px 0 0 5px}.stk div:last-child{border-radius:0 5px 5px 0}
+.st{font-size:13px;color:var(--mut);margin:0 0 10px 66px;font-variant-numeric:tabular-nums}
+input,select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--edge);background:#fff;color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.tools input{flex:1 1 200px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid #c3ccd8;text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);cursor:pointer;user-select:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover{background:#d6e5f8}
+.fig{position:relative;height:300px}
+.empty{color:var(--mut);font-weight:600}
+@media(max-width:600px){h1{font-size:24px}.wrap{margin:0;border-radius:0;padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><h1>Kingdom 355 tracker</h1><p class="sub" id="asof">Loading…</p></div>
+  <div class="note" id="test" hidden>Test mode: only each alliance's strongest player is fetched, to save tracker requests. The numbers below are not the full alliances yet.</div>
+
+  <div class="card">
+    <h2 class="bar" style="display:block">Strongest squad per member</h2>
+    <div class="lg"><span><i style="background:var(--b1)"></i>15M+</span><span><i style="background:var(--b2)"></i>12–15M</span><span><i style="background:var(--b3)"></i>9–12M</span><span><i style="background:var(--b4)"></i>Under 9M</span></div>
+    <div id="bands"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="bar" style="display:block">Players</h2>
+    <div class="tools"><input id="q" type="search" placeholder="Search a player" aria-label="Search a player"><select id="fa" aria-label="Alliance"><option value="">All alliances</option></select></div>
+    <div class="scroll"><table><thead><tr><th data-k="name">Player</th><th data-k="tag">Alliance</th><th data-k="level" class="n">Level</th><th data-k="power" class="n">Power</th><th data-k="best" class="n">Strongest squad</th><th data-k="gain" class="n">Power change</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+
+  <div class="card" id="hist" hidden>
+    <h2 class="bar" style="display:block" id="hTitle">History</h2>
+    <div class="fig"><canvas id="hc" role="img" aria-label="Power and strongest squad of the selected player over time"></canvas></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const M = v => v == null ? "—" : (v / 1e6).toFixed(1) + "M";
+const best = p => Array.isArray(p.squads) && p.squads.length ? Math.max(...p.squads) : null;
+const BANDS = [[15e6, Infinity], [12e6, 15e6], [9e6, 12e6], [0, 9e6]], COL = [["var(--b1)", "#E6F1FB"], ["var(--b2)", "#fff"], ["var(--b3)", "#042C53"], ["var(--b4)", "#0C447C"]];
+let IDX, LATEST = [], HIST = {}, sortK = "best", sortD = -1, chart;
+
+async function j(u) { const r = await fetch(u, {cache: "no-store"}); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }
+
+async function load() {
+  IDX = await j("data/index.json");
+  const days = Object.keys(IDX.days).sort();
+  if (!days.length) { $("#asof").textContent = "No snapshot yet."; return; }
+  const last = days[days.length - 1];
+  LATEST = await Promise.all(IDX.days[last].map(f => j(`data/snapshots/${last}/${f}`)));
+  $("#asof").textContent = `Latest snapshot: ${last} · ${days.length} day${days.length > 1 ? "s" : ""} of history`;
+  $("#test").hidden = !LATEST.some(a => a.partial);
+  const prev = days.length > 1 ? days[days.length - 2] : null, before = {};
+  if (prev) for (const f of IDX.days[prev]) { try { const a = await j(`data/snapshots/${prev}/${f}`); for (const p of a.players) before[p.uid] = p.power; } catch (e) { /* missing file */ } }
+  $("#fa").insertAdjacentHTML("beforeend", LATEST.map(a => `<option>${esc(a.tag)}</option>`).join(""));
+  window.ROWS = LATEST.flatMap(a => a.players.map(p => ({...p, tag: a.tag, best: best(p), gain: before[p.uid] != null && p.power != null ? p.power - before[p.uid] : null})));
+  bands(); table();
+}
+
+function bands() {
+  const data = LATEST.map(a => { const b = a.players.map(best).filter(v => v != null).sort((x, y) => x - y); return {tag: a.tag, n: b.length, c: BANDS.map(([lo, hi]) => b.filter(v => v >= lo && v < hi).length), med: b.length ? b[Math.floor(b.length / 2)] : null, mean: b.length ? b.reduce((s, v) => s + v, 0) / b.length : null}; }).sort((x, y) => y.n - x.n);
+  const max = Math.max(1, ...data.map(d => d.n));
+  $("#bands").innerHTML = data.map(d => `<div class="row"><b>${esc(d.tag)}</b><div class="stk" style="width:${(d.n / max * 100).toFixed(1)}%">${d.c.map((x, i) => x ? `<div style="flex:${x};background:${COL[i][0]};color:${COL[i][1]}">${x}</div>` : "").join("")}</div><span class="t">${d.n}</span></div><p class="st">median ${M(d.med)} · mean ${M(d.mean)}</p>`).join("");
+}
+
+function table() {
+  const q = $("#q").value.trim().toLowerCase(), fa = $("#fa").value;
+  const rows = ROWS.filter(r => (!q || r.name.toLowerCase().includes(q)) && (!fa || r.tag === fa)).sort((a, b) => { const x = a[sortK], y = b[sortK]; return (x == null) - (y == null) || (typeof x === "string" ? x.localeCompare(y) : (x - y)) * -sortD * -1; });
+  $("#tb").innerHTML = rows.map(r => `<tr data-uid="${esc(r.uid)}"><td>${esc(r.name)}</td><td>${esc(r.tag)}</td><td class="n">${r.level ?? "—"}</td><td class="n">${M(r.power)}</td><td class="n">${M(r.best)}</td><td class="n">${r.gain == null ? "—" : (r.gain >= 0 ? "+" : "") + M(r.gain)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No player matches.</td></tr>`;
+}
+
+async function history(uid) {
+  const days = Object.keys(IDX.days).sort(), pts = [];
+  for (const d of days) for (const f of IDX.days[d]) {
+    const key = d + "/" + f; if (!HIST[key]) { try { HIST[key] = await j(`data/snapshots/${key}`); } catch (e) { HIST[key] = {players: []}; } }
+    const p = HIST[key].players.find(x => x.uid === uid); if (p) pts.push({d, power: p.power, best: best(p), name: p.name});
+  }
+  $("#hist").hidden = false; if (typeof Chart === "undefined") { $("#hTitle").textContent = "History needs the chart library, which did not load"; return; } $("#hTitle").textContent = `History · ${pts.length ? pts[pts.length - 1].name : uid}`;
+  if (chart) chart.destroy();
+  chart = new Chart($("#hc"), {type: "line", data: {labels: pts.map(p => p.d), datasets: [
+    {label: "Power", data: pts.map(p => p.power / 1e6), borderColor: "#378ADD", backgroundColor: "#378ADD", yAxisID: "y", tension: .2},
+    {label: "Strongest squad", data: pts.map(p => p.best == null ? null : p.best / 1e6), borderColor: "#f47230", backgroundColor: "#f47230", borderDash: [8, 4], yAxisID: "y2", tension: .2}]},
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      scales: {y: {title: {display: true, text: "Power (M)"}}, y2: {position: "right", grid: {drawOnChartArea: false}, title: {display: true, text: "Squad (M)"}}},
+      plugins: {tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toFixed(1) + "M"}`}}}}});
+  $("#hist").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+$("#q").addEventListener("input", table); $("#fa").addEventListener("change", table);
+document.querySelector("thead").addEventListener("click", e => { const th = e.target.closest("[data-k]"); if (!th) return; const k = th.dataset.k; sortD = sortK === k ? -sortD : (k === "name" || k === "tag" ? 1 : -1); sortK = k; table(); });
+$("#tb").addEventListener("click", e => { const tr = e.target.closest("[data-uid]"); if (tr) history(tr.dataset.uid); });
+load().catch(e => { $("#asof").textContent = "Could not load the data: " + e.message; });
+}
+</script>
+</body>
+</html>
