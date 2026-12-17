@@ -1,5 +1,7 @@
 # Server 355 tracker
 
+**Site: [dnc355](https://loowielap.github.io/kingdom355-tracker/)**, with Server monitoring and Player history refreshed every hour, plus CSV downloads.
+
 Tracks server 355 alliances from the Last Asylum Tracker API with **one key of 1,000 requests a day, using at most 800 of them**, and publishes:
 - a dashboard on GitHub Pages;
 - dated daily snapshots in `data/daily/`;
@@ -80,7 +82,8 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
 - **Never stored:** map coordinates, shields and online flags that the API also returns.
 
 ## Outputs
-- **Dashboard downloads:** `players.csv`, `kvk.csv` (players with confirmed activity in 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
+- **The dnc355 site** (GitHub Pages, rebuilt every run): `index.html` is generated from the DNC page's own styles and chart code, so the charts match the DNC page. It reads `k355/` (a copy of `latest/`) and offers the CSVs below.
+- **Downloads:** `players.csv`, `kvk.csv` (players with confirmed activity in 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
 - **`data/daily/YYYY-MM-DD.json.gz`:** one snapshot a day of every tracked player (alliance, level, might, kills, squads and their reading time, contributions in 24 h, activity points), committed to `main`.
 - **`latest` branch** (replaced every run, so it adds nothing to the history):
 

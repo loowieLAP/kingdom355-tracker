@@ -67,10 +67,12 @@ jobs:
           git add -A
           git commit -qm "Latest data $(date -u +'%F %H:%M') UTC"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" latest
-      - name: Build the site
+      - name: Build the dnc355 site
         run: |
           mkdir -p site
-          cp index.html site/
+          cp index.html site.webmanifest site/
+          cp -r assets site/
+          mkdir -p site/k355 && cp -r latest/. site/k355/
           mkdir -p site/daily && cp -r data/daily/. site/daily/ 2>/dev/null || true
       - uses: actions/upload-pages-artifact@v3
         with:
