@@ -40,6 +40,11 @@
       "secret": "LAT_KEY_1",
       "reserve": 200,
       "_note": "Loowie's key. The project never takes it below 200 left, so it uses at most 800 a day; the 200 stay free for anything else (e.g. the DNC page's fallback if GitHub is down)."
+    },
+    {
+      "secret": "LAT_KEY_2",
+      "reserve": 200,
+      "_note": "Reaper's key. Used only once LAT_KEY_1 reaches its reserve; keeps 200 free for Reaper's own use."
     }
   ],
   "alliances": [
