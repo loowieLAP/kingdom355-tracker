@@ -17,12 +17,17 @@
     },
     "B": {
       "every_hours": 2,
-      "count": 11,
-      "_note": "the next 11 alliances by power"
+      "count": 6,
+      "_note": "the next 6 alliances by power: with tier A, our top 10"
     },
     "C": {
-      "every_hours": 6,
-      "_note": "everything else in alliances"
+      "every_hours": 24,
+      "_note": "every other alliance in the list: read once a day so the top-10 ranking stays right; no squad lookups"
+    },
+    "K": {
+      "every_hours": 2,
+      "max": 10,
+      "_note": "the KvK enemy's alliances, set on the DNC page's Opponents tab (config/opponents.json -> kvk)"
     }
   },
   "daily_hour_utc": 4,
@@ -32,7 +37,13 @@
     "rolling": true,
     "rolling_only": [],
     "safety_margin": 10,
-    "_rolling_only": "Leave empty to cycle through every tracked player. Before KvK, list enemy alliance tags here to spend the rolling budget on them only."
+    "_rolling_only": "Leave empty to cycle through every tracked player. Before KvK, list enemy alliance tags here to spend the rolling budget on them only.",
+    "rolling_tiers": [
+      "A",
+      "B",
+      "K"
+    ],
+    "_rolling_tiers": "Players in these tiers get rolling squad lookups (C = the rest of our server, off by default)."
   },
   "daily_limit": 1000,
   "keys": [

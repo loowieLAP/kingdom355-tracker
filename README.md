@@ -16,18 +16,27 @@ The project never takes the key below **200 left** (each key's `reserve`), so it
 | What | How it's counted | Requests a day | Share of 1,000 |
 |---|---|---:|---:|
 | **Tier A member lists**: DNC, PHX, WAR, NOVA, every hour | 4 alliances × 24 runs | **96** | 10% |
-| **Tier B member lists**: the next 11 alliances by power, every 2 hours | 11 × 12 runs | **132** | 13% |
-| **Tier C member lists**: the other 20 alliances, every 6 hours | 20 × 4 runs | **80** | 8% |
+| **Tier B member lists**: the next 6 alliances by power (so our top 10), every 2 hours | 6 × 12 runs | **72** | 7% |
+| **Tier C member lists**: the other ~25 alliances of 355, once a day (keeps the top-10 ranking right) | 25 × 1 | **25** | 3% |
+| **KvK enemy member lists**: up to 10 alliances set on the DNC page, every 2 hours | 10 × 12 runs | **120** | 12% |
 | **DNC squads**: every DNC player, once a day (around 05:07 Paris) | ~99 players | **~99** | 10% |
-| **Opponent**: member list + every player's squads, once a day | 1 + ~70 players per opponent | **~71** each | 7% each |
-| **Rolling squad refresh**: everyone else, oldest reading first | whatever is left | **~312** | 31% |
+| **AD / Elixir opponent**: member list + every player's squads, once a day | 1 + ~70 players per opponent | **~71** each | 7% each |
+| **Rolling squad refresh**: our top 10 and the KvK enemy's, oldest reading first | whatever is left | **~300** | 30% |
 | **Safety margin**: never spent | `squads.safety_margin` | **10** | 1% |
-| **Kept free**: never touched by this project | `keys[].reserve` | **200** | 20% |
+| **Kept free**: never touched by this project | each key's `reserve` | **200** | 20% |
 | **Total** | | **1,000** | |
 
-This was checked by simulating three days of hourly runs against a fake API. Every day spent exactly 790: 308 member lists, 98 DNC squads, 71 opponent, 313 rolling.
+This was checked by simulating three days of hourly runs against a fake API with a 10-alliance KvK enemy. Every day spent exactly 790: 193 member lists of ours, 120 KvK enemy member lists, 98 DNC squads, 91 opponent, 288 rolling.
 
-The rolling refresh reads about 310 squads a day. With about 2,800 tracked players, **everyone's squads are refreshed about every 9 days**, the oldest readings first and the strongest players first on ties. With two opponents set (for example Alliance Duel plus an Elixir team), it drops to about 240 a day, about every 12 days. If the same alliance is set twice, it is fetched only once. For a faster cycle, see *Tuning* below: for example, tier B every 3 hours frees 44 a day.
+**Rolling refresh cycle:** our top 10 plus the enemy top 10 is about 1,800 players.
+
+| Keys set | Squad lookups a day | Everyone refreshed about every |
+|---|---:|---|
+| Loowie only | ~300 | 6 days |
+| Loowie + Reaper | ~1,100 | 1.6 days |
+| Loowie + Reaper + Shiro | ~1,900 | 1 day (daily) |
+
+Without a KvK enemy set, those 120 requests also go to the rolling refresh. Before KvK, `rolling_only` can put the whole rolling budget on chosen alliances.
 
 ### How each run decides what to spend
 Runs happen every hour at :07 UTC.
@@ -46,8 +55,10 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | Setting | Effect on requests |
 |---|---|
 | `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
-| `tiers.B.count` | each alliance moved from C to B: **+8** a day |
-| `tiers.*.every_hours` | e.g. tier B every 3 hours instead of 2: **−44** a day |
+| `tiers.B.count` | each alliance moved from C to B: **+11** a day |
+| `tiers.*.every_hours` | e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
+| `tiers.K.max` | how many KvK enemy alliances are tracked (10) |
+| `squads.rolling_tiers` | whose squads the rolling refresh reads: `["A","B","K"]`; add `"C"` for the whole server (about 1,400 more players) |
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
 | `squads.safety_margin` | requests left unspent each day |
@@ -81,8 +92,12 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
   | `players.json` | search index |
   | `hist/00.json` … `hist/15.json` | every player's daily history, split by player id |
 
-## Opponents
-`config/opponents.json` is written each morning by the DNC page's sync from the page's Opponents tab. It can also be edited here by hand.
+## Opponents and KvK enemy
+`config/opponents.json` is written each morning by the DNC page's sync, from the page's Opponents tab:
+- `ad`, `elixirA`, `elixirB`: `{server, tag}`, fetched once a day with squads.
+- `kvk`: `{server, tags: [...]}`. Its alliances are polled every 2 hours and their players join the rolling squad refresh. They appear on the Server monitoring page as `SERVER:TAG`.
+
+The tracker can't list another server's alliances (its map endpoints are Pro-only), so editors type the enemy's tags on the page. It can also be edited here by hand.
 
 ## Setup
 1. **Settings → Secrets and variables → Actions**: add the secrets `LAT_KEY_LOOWIE`, `LAT_KEY_REAPER` and `LAT_KEY_SHIRO`, each with that person's tracker key.

@@ -126,6 +126,21 @@ class QuotaOut(Exception):
 
 
 # ---------- tiers ----------
+def kvk_cfg():
+    """The KvK enemy, set on the DNC page's Opponents tab: {server, tags}. Its alliances are keyed "SERVER:TAG"."""
+    try:
+        o = (json.loads(OPP_CFG_PATH.read_text(encoding="utf-8")) if OPP_CFG_PATH.exists() else {}).get("kvk") or {}
+    except Exception:
+        return None, []
+    server = str(o.get("server") or "").strip()
+    tags = [str(t).strip() for t in (o.get("tags") or []) if str(t).strip()][:int(TIERS.get("K", {}).get("max", 10))]
+    return (server, tags) if server and tags and server != str(CFG["server"]) else (None, [])
+
+
+def split_key(key):
+    return key.split(":", 1) if ":" in key else (str(CFG["server"]), key)
+
+
 def tier_map():
     allis = load("alliances.json", {})
     a = list(TIERS["A"].get("alliances") or [])
@@ -133,8 +148,16 @@ def tier_map():
         return {t: "A" for t in a}
     others = [t for t in CFG["alliances"] if t not in a]
     others.sort(key=lambda t: (allis.get(t) or {}).get("power") or 0, reverse=True)
-    nb = int(TIERS.get("B", {}).get("count", 11))
-    return {**{t: "A" for t in a}, **{t: "B" for t in others[:nb]}, **{t: "C" for t in others[nb:]}}
+    nb = int(TIERS.get("B", {}).get("count", 6))
+    out = {**{t: "A" for t in a}, **{t: "B" for t in others[:nb]}, **{t: "C" for t in others[nb:]}}
+    server, tags = kvk_cfg()
+    for t in tags: out[f"{server}:{t}"] = "K"
+    return out
+
+
+def squad_tiers():
+    """Players whose alliance is in one of these tiers get rolling squad lookups."""
+    return set(SQ.get("rolling_tiers") or ["A", "B", "K"])
 
 
 def is_due(last, tier, at=NOW_TS):
@@ -169,11 +192,16 @@ def hourly(keys, tmap):
     asamp = load("activity.json", {})         # tag -> [[ts, contributors, members, hours since previous poll]]
     changes = load("changes.json", [])
     skipped, polled = [], []
+    for old in [t for t in allis if t not in tmap]:
+        allis.pop(old, None)
+        for r in roster.values():
+            if r.get("tag") == old: r["tag"] = ""  # no longer tracked: not a "Left"
     for tag, tier in tmap.items():
         if not is_due((allis.get(tag) or {}).get("at"), tier):
             continue
         try:
-            a = keys.get(f"/alliances/{CFG['server']}/{urllib.parse.quote(tag)}?fresh=1", "polls")
+            srv, short = split_key(tag)
+            a = keys.get(f"/alliances/{urllib.parse.quote(srv)}/{urllib.parse.quote(short)}?fresh=1", "kvk polls" if tier == "K" else "polls")
         except QuotaOut:
             skipped.append(tag); continue
         except urllib.error.HTTPError as e:
@@ -181,7 +209,7 @@ def hourly(keys, tmap):
         polled.append(tag)
         members = a.get("members") or []
         prev_at = (allis.get(tag) or {}).get("at")
-        allis[tag] = {"name": a.get("name"), "power": a.get("power"), "members": len(members), "at": NOW_TS, "rank": (a.get("rank") or {}).get("rank"), "tier": tier, "every": EVERY[tier]}
+        allis[tag] = {"name": a.get("name"), "power": a.get("power"), "members": len(members), "at": NOW_TS, "rank": (a.get("rank") or {}).get("rank"), "tier": tier, "every": EVERY[tier], "server": srv}
         now_uids, contrib = set(), 0
         for m in members:
             uid = str(m.get("uid") or m.get("player_id")); now_uids.add(uid)
@@ -299,9 +327,10 @@ def fetch_full(keys, server, tag):
     return {"asOf": iso(NOW_TS), "server": a.get("sid"), "tag": a.get("abbr"), "name": a.get("name"), "power": a.get("power"), "members": out}
 
 
-def rolling(keys, budget):
+def rolling(keys, budget, tmap):
     roster, squads = load("roster.json", {}), load("squads.json", {})
-    only = set(SQ.get("rolling_only") or [])
+    st = squad_tiers()
+    only = set(SQ.get("rolling_only") or []) or {t for t, tier in tmap.items() if tier in st}
     day = NOW_TS // D
     cand = [(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and (not only or r["tag"] in only) and (squads.get(u) or {}).get("at", 0) // D != day]
     cand.sort(key=lambda x: ((squads.get(x[0]) or {}).get("at", 0) // D, -(x[1].get("power") or 0)))  # oldest reading first, strongest on ties
@@ -486,7 +515,7 @@ def build_latest(keys, run_info):
     for tag, a in allis.items():
         ms = [r for r in rows if r["Alliance"] == tag]
         best = [r["Best squad"] for r in ms if r["Best squad"] != ""]
-        table.append({"tag": tag, "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": a.get("every", 1), "members": a.get("members"), "power": a.get("power"),
+        table.append({"tag": tag, "server": a.get("server") or str(CFG["server"]), "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": a.get("every", 1), "members": a.get("members"), "power": a.get("power"),
                       "might": sum(r["Might"] or 0 for r in ms), "sq_med": med(best), "sq_n": len(best), "active24": sum(1 for r in ms if r["Activity 24h"] == "Confirmed"), "polled": iso(a.get("at"))})
     table.sort(key=lambda x: x["power"] or 0, reverse=True)
     ch = sorted(load("changes.json", []), key=lambda c: c[0], reverse=True)[:300]
@@ -542,7 +571,7 @@ def main():
                 reserve += (allis.get(HOME) or {}).get("members", 100) + 101 * opp_n
             runs_left = max(1, (MIDNIGHT - NOW_TS + H - 1) // H)
             budget = max(0, keys.spare() - reserve) // runs_left
-            done, pool = rolling(keys, budget) if budget else (0, 0)
+            done, pool = rolling(keys, budget, tmap) if budget else (0, 0)
             run["rolling"] = {"budget": budget, "done": done, "reserve_for_rest_of_day": reserve, "runs_left": runs_left}
         run["spent"] = keys.spent
         owner = {k["secret"]: k.get("owner", k["secret"]) for k in CFG["keys"]}
