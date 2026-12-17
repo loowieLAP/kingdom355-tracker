@@ -31,15 +31,15 @@
     "opponents_daily": true,
     "rolling": true,
     "rolling_only": [],
-    "safety_margin": 30,
+    "safety_margin": 10,
     "_rolling_only": "Leave empty to cycle through every tracked player. Before KvK, list enemy alliance tags here to spend the rolling budget on them only."
   },
   "daily_limit": 1000,
   "keys": [
     {
       "secret": "LAT_KEY_1",
-      "reserve": 0,
-      "_note": "Loowie's key. The DNC page now reads from this project, so it needs no reserve."
+      "reserve": 200,
+      "_note": "Loowie's key. The project never takes it below 200 left, so it uses at most 800 a day; the 200 stay free for anything else (e.g. the DNC page's fallback if GitHub is down)."
     }
   ],
   "alliances": [

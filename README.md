@@ -1,30 +1,33 @@
 # Server 355 tracker
 
-Tracks server 355 alliances from the Last Asylum Tracker API with **one key of 1,000 requests a day**, and publishes:
+Tracks server 355 alliances from the Last Asylum Tracker API with **one key of 1,000 requests a day, using at most 800 of them**, and publishes:
 - a dashboard on GitHub Pages;
 - dated daily snapshots in `data/daily/`;
 - the files the [DNC] page reads, on the `latest` branch.
 
 This project is the only thing that calls the tracker. The DNC page's morning sync reads its data from here and spends no requests.
 
-## Where the 1,000 daily requests go
+## Where the daily requests go (800 of 1,000)
 
 Every call costs 1 request: one alliance member list, or one player's squads. The quota resets at **00:00 UTC** (01:00 Paris). No requests are spent on quota checks, because each answer reports what is left.
 
-| What | How it's counted | Requests a day | Share |
+The project never takes the key below **200 left** (`keys[0].reserve`), so it spends at most 800 a day. Those 200 stay free for anything else, such as the DNC page's fallback if GitHub is down for a day.
+
+| What | How it's counted | Requests a day | Share of 1,000 |
 |---|---|---:|---:|
 | **Tier A member lists**: DNC, PHX, WAR, NOVA, every hour | 4 alliances × 24 runs | **96** | 10% |
 | **Tier B member lists**: the next 11 alliances by power, every 2 hours | 11 × 12 runs | **132** | 13% |
 | **Tier C member lists**: the other 20 alliances, every 6 hours | 20 × 4 runs | **80** | 8% |
 | **DNC squads**: every DNC player, once a day (around 05:07 Paris) | ~99 players | **~99** | 10% |
 | **Opponent**: member list + every player's squads, once a day | 1 + ~70 players per opponent | **~71** each | 7% each |
-| **Rolling squad refresh**: everyone else, oldest reading first | whatever is left | **~490** | 49% |
-| **Safety margin**: never spent | fixed | **30** | 3% |
+| **Rolling squad refresh**: everyone else, oldest reading first | whatever is left | **~312** | 31% |
+| **Safety margin**: never spent | `squads.safety_margin` | **10** | 1% |
+| **Kept free**: never touched by this project | `keys[0].reserve` | **200** | 20% |
 | **Total** | | **1,000** | |
 
-This was checked by simulating three days of hourly runs against a fake API: every day used exactly 970 requests (1,000 minus the margin).
+This was checked by simulating three days of hourly runs against a fake API. Every day spent exactly 790: 308 member lists, 98 DNC squads, 71 opponent, 313 rolling.
 
-The rolling refresh reads about 490 squads a day. With about 2,800 tracked players, **everyone's squads are refreshed about every 6 days**, the oldest readings first and the strongest players first on ties. With two opponents set (for example Alliance Duel plus an Elixir team), the rolling part drops to about 420 a day, about every 7 days. If the same alliance is set twice, it is fetched only once.
+The rolling refresh reads about 310 squads a day. With about 2,800 tracked players, **everyone's squads are refreshed about every 9 days**, the oldest readings first and the strongest players first on ties. With two opponents set (for example Alliance Duel plus an Elixir team), it drops to about 240 a day, about every 12 days. If the same alliance is set twice, it is fetched only once. For a faster cycle, see *Tuning* below: for example, tier B every 3 hours frees 44 a day.
 
 ### How each run decides what to spend
 Runs happen every hour at :07 UTC.
@@ -48,9 +51,10 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
 | `squads.safety_margin` | requests left unspent each day |
+| `keys[0].reserve` | 200 = the project uses at most 800 a day; 0 = it uses all 1,000 (rolling refresh about every 6 days) |
 | `test_mode: true` | about 100 a day: tier A only, 1 squad lookup per alliance, no opponents, no rolling refresh |
 
-Adding a second key (another person's own key as `LAT_KEY_2`, listed under `keys`) adds its 1,000 to the rolling refresh: everyone would then be refreshed about every 2 days.
+Adding a second key (another person's own key as `LAT_KEY_2`, listed under `keys`) adds its requests to the rolling refresh: with 800 usable from each key, everyone would be refreshed about every 2–3 days.
 
 ## What it collects
 - **Member lists:** joins and leaves, might, kills, honour, tech and activity points. From these come **contributions** (a member's honour or tech went up since the last poll) and the activity-by-hour table. Tier B and C alliances are polled less often, so their contributions are placed within a 2- or 6-hour window.
