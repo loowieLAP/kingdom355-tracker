@@ -101,7 +101,10 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
 - **Never stored:** map coordinates, shields and online flags that the API also returns.
 
 ## Outputs
-- **The dnc355 site** (GitHub Pages, rebuilt every run): `index.html` is generated from the DNC page's own styles and chart code, so the charts match the DNC page. It reads `k355/` (a copy of `latest/`) and offers the CSVs below.
+- **The dnc355 site** (GitHub Pages, rebuilt every run): `index.html` is built from the DNC page's public view, so it has every read-only page (caravan, notices, calendar, members, Elixir, opponents, server monitoring, player history, settings) plus an About page with the refresh schedule and the CSVs below. It reads:
+  - `tracker.json`: DNC player data (`latest/dnc.json`), hourly;
+  - `k355/`: a copy of `latest/`, for the server charts;
+  - `data.json`: what editors type on the DNC page, from the `pagedata` branch. The DNC page's hourly refresh replaces that branch whenever something changed (players' comments are left out).
 - **Downloads:** `players.csv`, `kvk.csv` (players with confirmed activity in 24 h), `squads.csv`, `alliances.csv`, `activity.csv`, `changes.csv`.
 - **`data/daily/YYYY-MM-DD.json.gz`:** one snapshot a day of every tracked player (alliance, level, might, kills, squads and their reading time, contributions in 24 h, activity points), committed to `main`.
 - **`latest` branch** (replaced every run, so it adds nothing to the history):
@@ -113,6 +116,9 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
   | `server.json` | per-alliance daily series, the current table, activity by hour, recent joins and leaves |
   | `players.json` | search index |
   | `hist/00.json` … `hist/15.json` | every player's daily history, split by player id |
+
+## Imported history
+`data/daily/2026-12-16.json.gz` and `data/import/changes-2026-12-16.csv` come from the server-355-intel export of 17 Dec. The 16 Dec might is computed as might on 17 Dec minus its 24-hour change, with levels and alliances as of 17 Dec, so the charts start on 16 Dec.
 
 ## Opponents and KvK enemy
 `config/opponents.json` is written each morning by the DNC page's sync, from the page's Opponents tab:

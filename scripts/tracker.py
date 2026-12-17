@@ -46,6 +46,27 @@ HIST_SHARDS = 16
 SLEEP = float(os.environ.get("LAT_SLEEP", "0.25"))
 
 
+def imported_changes():
+    """Joins and leaves from before this tracker existed, kept in data/import/changes-*.csv (Detected UTC, Alliance, Change, Player, Might)."""
+    out = []
+    for p in sorted((ROOT / "data" / "import").glob("changes-*.csv")):
+        for r in csv.DictReader(open(p, encoding="utf-8-sig")):
+            try:
+                ts = int(dt.datetime.strptime(r["Detected UTC"], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc).timestamp())
+                out.append([ts, r["Alliance"], r["Change"], r["Player"], int(r["Might"]) if r.get("Might") else None])
+            except Exception:
+                continue
+    return out
+
+
+def all_changes():
+    seen, out = set(), []
+    for c in load("changes.json", []) + imported_changes():
+        k = (c[0], c[1], c[2], c[3])
+        if k not in seen: seen.add(k); out.append(c)
+    return [c for c in out if NOW_TS - c[0] <= 30 * D]
+
+
 def utc(ts):
     return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d %H:%M") if ts else ""
 
@@ -457,7 +478,7 @@ def build_site(skipped, used, run_info):
     hours = [f"{h:02d}:00" for h in range(24)]
     prof = hourly_profile(asamp)
     write_csv(SITE / "activity.csv", ["Alliance"] + hours, [{"Alliance": t, **{hh: (prof[t][i] if prof[t][i] is not None else "") for i, hh in enumerate(hours)}} for t in sorted(prof, key=str.lower)])
-    ch = sorted(load("changes.json", []), key=lambda c: c[0], reverse=True)
+    ch = sorted(all_changes(), key=lambda c: c[0], reverse=True)
     write_csv(SITE / "changes.csv", ["Detected UTC", "Alliance", "Change", "Player", "Might"], [[utc(c[0]), c[1], c[2], c[3], c[4]] for c in ch])
     meta = {"updated": utc(NOW_TS), "test_mode": bool(CFG.get("test_mode")), "server": CFG["server"], "skipped": skipped, "requests_this_run": used,
             "run": run_info, "days": json.loads((DAILY / "index.json").read_text()) if (DAILY / "index.json").exists() else []}
@@ -546,7 +567,7 @@ def build_latest(keys, run_info):
                           "members": sr["members"][li], "power": a.get("power") or sr["might"][li], "might": sr["might"][li], "sq_med": sr["sq_med"][li],
                           "sq_n": sum(1 for r in days[-1][1] if r["tag"] == tag and r["sq"]), "active24": 0, "polled": None})
     table.sort(key=lambda x: x["power"] or 0, reverse=True)
-    ch = sorted(load("changes.json", []), key=lambda c: c[0], reverse=True)[:300]
+    ch = sorted(all_changes(), key=lambda c: c[0], reverse=True)[:300]
     dump(LATEST / "server.json", {"updated": iso(NOW_TS), "server": CFG["server"], "home": HOME, "days": dates, "series": series, "table": table,
                                   "hourly": hourly_profile(load("activity.json", {})), "changes": [[iso(c[0]), c[1], c[2], c[3], c[4]] for c in ch], "run": run_info})
     # players.json (search index) and hist/NN.json (each player's daily history, sharded by uid)

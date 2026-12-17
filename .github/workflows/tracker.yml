@@ -73,6 +73,9 @@ jobs:
           cp index.html site.webmanifest site/
           cp -r assets site/
           mkdir -p site/k355 && cp -r latest/. site/k355/
+          cp latest/dnc.json site/tracker.json 2>/dev/null || true
+          # the DNC page's own data (caravan, notices, calendar, Elixir, opponents), sent hourly by its refresh to the pagedata branch
+          git fetch -q --depth 1 origin pagedata && git show FETCH_HEAD:data.json > site/data.json || echo "No page data yet"
           mkdir -p site/daily && cp -r data/daily/. site/daily/ 2>/dev/null || true
       - uses: actions/upload-pages-artifact@v3
         with:
