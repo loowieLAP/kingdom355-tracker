@@ -534,11 +534,13 @@ def build_latest(keys, run_info):
             if r["sq"]:
                 at = utc(r["sq_at"])[:10] if r["sq_at"] else date
                 if not e["s"] or e["s"][-1][0] != at: e["s"].append([at, r["sq"]])
-            last[u] = (r["name"], r["tag"], r["power"], r["lv"])
-    for u, (n, t, p, lv) in last.items(): index[u] = [n, t, p, lv]
+            last[u] = [r["name"], r["tag"], r["power"], r["lv"], r["sq"][0] if r["sq"] else None, max(r["sq"]) if r["sq"] else None]
+    index.update(last)  # [name, tag, might, level, squad 1, strongest squad]
     for u, r in roster.items():  # players seen since the last snapshot
-        if r.get("tag") and u not in index: index[u] = [r["name"], r["tag"], r.get("power"), r.get("lv")]
-    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "players": index})
+        if r.get("tag") and u not in index:
+            sq = (squads.get(u) or {}).get("sq") or []
+            index[u] = [r["name"], r["tag"], r.get("power"), r.get("lv"), sq[0] if sq else None, max(sq) if sq else None]
+    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "fields": ["name", "tag", "might", "level", "squad1", "best_squad"], "players": index})
     for k, sh in enumerate(shards):
         dump(LATEST / "hist" / f"{k:02d}.json", {"days": dates, "p": sh})
 
