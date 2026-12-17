@@ -3,6 +3,9 @@ name: Hourly tracker
 on:
   schedule:
     - cron: "7 * * * *"      # every hour at :07 UTC; tiers, the daily pass and the rolling squad refresh are decided in scripts/tracker.py
+  push:                     # a change to the site, the script or the settings (e.g. the morning sync's opponents) rebuilds at once
+    branches: [main]
+    paths: ["index.html", "site.webmanifest", "assets/**", "scripts/**", "config/**", "data/import/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
       daily:
