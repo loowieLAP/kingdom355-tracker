@@ -640,6 +640,21 @@ table.k3T{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .kvTop{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .kvTop li{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 0;border-bottom:1px solid #0000000f;min-width:0}
 .xTwMore{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.kvSum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.kvTile{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--card);border:2px solid var(--cardEdge);min-width:0}
+.kvTile>span{font:600 12px/1.2 system-ui,sans-serif;color:var(--mut)}
+.kvTile b{font:800 18px/1.15 system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.kvTile b.up{color:#1f8a4c}.kvTile b.down{color:#c0392b}
+:root:is([data-ui=dark],[data-ui=halloween]) .kvTile b.up{color:#5fd08f}:root:is([data-ui=dark],[data-ui=halloween]) .kvTile b.down{color:#ff8a7a}
+.kvTabs .xJ{border:0;cursor:pointer}
+.kvTabs .xJ[aria-selected=true]{background:var(--blue2,#2c84db);color:#fff}
+.kvLeft{flex:0 0 auto;margin-inline-start:auto;padding:0 8px;font:600 13px system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+.kvGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.kvGrid>article.k3Card{margin:0}
+.kvMore{margin-top:8px}.kvMore>summary{cursor:pointer;font:700 14px system-ui,sans-serif;color:var(--blue2,#2c84db);padding:6px 0}
+.kvGrid>.kvPer{justify-self:end;margin:0}
+@media(max-width:699px){.kvSum{grid-template-columns:repeat(2,minmax(0,1fr))}.kvTile b{font-size:16px}}
+@media(min-width:1000px){.kvGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kvGrid>.kvWide,.kvGrid>.kvPer{grid-column:1/-1}}
 .kvRk{width:22px;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right}.kvV{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:700}
 
 .kvBattle{display:flex;gap:10px;align-items:center;padding:10px 14px;margin:0 0 12px;border-radius:12px;background:linear-gradient(90deg,#3b1d12,#6b2a14);color:#fff;font-size:15px}
@@ -1820,6 +1835,7 @@ function logIt(text) {
 const OWNER_DEFAULT_NAME = "Loowie";
 const RELEASES = [
   {date: "2026-12-18", by: "owner", items: [
+    "KvK comparison: a summary strip with the key figures, and sub-tabs (Overview, Squads, Players, Alliances, Enemy, and Log on the R4 page) instead of one long page; two cards side by side on wide screens; Who can take whom and the enemy watchlist expand with Show more",
     "Languages: Spanish and Russian added; every page, tab, chart and pop-up is now translated in all languages, and dates follow the chosen language. The dnc355 site starts in English and has a small language button in its top bar",
     "Home: a dashboard with the battle countdown, the KvK headline, today's caravan, coming events and (R4 page) the fastest growers",
     "KvK comparison: tap a name in Who can take whom to see that player's stats and everyone on the other server with a stronger squad",
@@ -2433,7 +2449,7 @@ function showTab(name, focus) {
   if (typeof kvkReady !== "undefined" && kvkReady && name === "kvk") renderKvk();
   if (typeof extraReady !== "undefined" && extraReady) { if (name === "prog") renderProg(); else if (name === "rec") renderRec(); else if (name === "home") renderHomeDash(); }
   { const c = $("#navCur"); if (c) c.textContent = NAV_LABEL[name] || ""; }
-  try { if (location.hash !== "#" + tabHash(name)) history.replaceState(null, "", "#" + tabHash(name)); } catch (e) { /* the address bar may not follow */ }
+  try { if (location.hash.split("/")[0] !== "#" + tabHash(name)) history.replaceState(null, "", "#" + tabHash(name)); } catch (e) { /* the address bar may not follow */ }
   try { localStorage.setItem("dncTab", name); } catch (e) { /* no storage: start on Caravan next time */ }
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"), t = b && TABS.find(x => x[1] === "#" + b.id); if (t) { showTab(t[0]); navSet(false); scrollTo({top: 0}); } });
@@ -2442,8 +2458,8 @@ $("#tabs").addEventListener("keydown", e => {
   const j = e.key === "ArrowDown" || e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowUp" || e.key === "ArrowLeft" ? (i + n - 1) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
   if (j >= 0) { e.preventDefault(); showTab(TABS[j][0], true); }
 });
-{ let start = "home"; try { const h = TAB_ALIAS[location.hash.slice(1)] || location.hash.slice(1); if (TABS.some(t => t[0] === h)) start = h; } catch (e) { /* no hash */ } showTab(start); }
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && tabHash(S.tab) !== h) showTab(h); });
+{ let start = "home"; try { const h0 = location.hash.slice(1).split("/")[0], h = TAB_ALIAS[h0] || h0; if (TABS.some(t => t[0] === h)) start = h; } catch (e) { /* no hash */ } showTab(start); }
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1).split("/")[0]; if (h && tabHash(S.tab) !== h) showTab(h); if (typeof kvSubFromHash === "function") kvSubFromHash(); });
 
 $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.filter = b.dataset.f; for (const c of $("#chips").children) c.setAttribute("aria-pressed", String(c === b)); renderRows(); });
 var elxReady = false;
@@ -3049,6 +3065,7 @@ function renderKvk() {
   // thresholds
   const thr = ps => { const c = (fn) => ps.filter(fn).length; return [c(p => (p.sq1 || 0) >= 25e6), c(p => (p.sq1 || 0) >= 20e6), c(p => (p.sq1 || 0) >= 15e6), c(p => (p.sq1 || 0) >= 10e6), c(p => p.sqs.filter(v => v >= 10e6).length >= 3), c(p => p.sqs.filter(v => v >= 8e6).length >= 4)]; };
   const TL = ["Squad 1 at 25M+", "Squad 1 at 20M+", "Squad 1 at 15M+", "Squad 1 at 10M+", "3+ squads at 10M+", "4 squads at 8M+"], ta = thr(sd.po), tb = thr(sd.pt);
+  KV.sum = {gap: B.might ? Math.round(100 * (A.might - B.might) / B.might) : null, s20: [ta[1], tb[1]], sqOk, quiet: ""};
   const thrRows = vsRows(TL.map((l, i) => [l, ta[i], tb[i], n]), sqOk ? [] : TL);
   // squad depth curve
   const ranked = ps => ps.map(p => p.best).filter(v => v != null).sort((a, b) => b - a);
@@ -3067,31 +3084,32 @@ function renderKvk() {
   const all = [...sd.po.map(p => ({...p, s: 0})), ...sd.pt.map(p => ({...p, s: 1}))];
   const topSq = all.filter(p => p.best != null).sort((a, b) => b.best - a.best).slice(0, 50), topMi = all.filter(p => p.might != null).sort((a, b) => b.might - a.might).slice(0, 100);
   const share = (arr, label) => { const a = arr.filter(p => p.s === 0).length, b = arr.length - a; return `<div class="kvShare"><div class="kvSL">${label}</div><div class="kvSB"><span style="flex:${a || 0.0001};background:${kvCol(0)}">${a}</span><span style="flex:${b || 0.0001};background:${kvCol(1)}">${b}</span></div></div>`; };
-  const colList = (k, key, fm, title) => { const ps = all.filter(p => p.s === k && p[key] != null).sort((a, b) => b[key] - a[key]).slice(0, 15);
+  const colList = (k, key, fm, title) => { const ps = all.filter(p => p.s === k && p[key] != null).sort((a, b) => b[key] - a[key]).slice(0, 10);
     return `<div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(k)}"></span><span data-notr>${k ? E : H}</span> <span class="k3Sub">${title}</span></h4>${ps.length ? `<ol class="kvTop">${ps.map((p, i) => `<li><span class="kvRk">${i + 1}</span><b data-notr>${esc(p.name)}</b> <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}]</span><span class="kvV">${fm(p[key])}</span></li>`).join("")}</ol>` : `<p class="empty">Not enough data yet.</p>`}</div>`; };
   // bands
   const bands = (ps, col, defs) => { const v = ps.map(p => p[col]).filter(x => x != null); return {n: ps.length, miss: ps.length - v.length, c: defs.map(([, fn]) => v.filter(fn).length)}; };
   const bandBlock = kind => { const defs = kind === "lv" ? K3_BANDS.lv : K3_BANDS.sq, col = kind === "lv" ? "lv" : "best", pal = K3_SEQ[defs.length], R = [[H, bands(sd.po, col, defs)], [E, bands(sd.pt, col, defs)]];
     return `<div class="k3Leg">${defs.map(([l], i) => `<span><span class="k3Sw" style="background:${pal[i]}"></span>${l}</span>`).join("")}${kind !== "lv" ? `<span><span class="k3Sw k3Nil"></span>No reading</span>` : ""}</div><div class="k3Bars">${R.map(([lab, r]) => `<div class="k3BL" data-notr>${lab}</div><div class="k3BW"><div class="k3Bar" style="width:100%">${r.c.map((c, i) => c ? `<span class="k3Seg" style="flex:${c};background:${pal[i]};color:${i < 2 ? "#fff" : "#0b2a4f"}" title="${lab} · ${esc(defs[i][0])}: ${c}">${c / r.n >= .06 ? c : ""}</span>` : "").join("")}${kind !== "lv" && r.miss ? `<span class="k3Seg k3Nil" style="flex:${r.miss}" title="${lab} · no reading: ${r.miss}">${r.miss / r.n >= .06 ? r.miss : ""}</span>` : ""}</div></div><div class="k3BN">${r.n}</div>`).join("")}</div>`; };
-  const card = (title, body, hint) => `<article class="k3Card"><h3 class="k3H">${title}</h3>${hint ? `<p class="dhint">${hint}</p>` : ""}${body}</article>`;
+  const cardK = (key, title, body, hint) => card(title, body, hint, key);
+  const card = (title, body, hint, key) => `<article class="k3Card"${key ? ` data-kv="${key}"` : ""}><h3 class="k3H">${title}</h3>${hint ? `<p class="dhint">${hint}</p>` : ""}${body}</article>`;
   box.innerHTML = kvCountdown() + `<p class="k3Info"><span>Server data:</span> <b>${esc(k3When(K3.srv.updated))}</b> <span class="refTxt">(${K3_REFRESH})</span></p>`
-    + `<article class="k3Card"><h3 class="k3H"><span data-notr>${H}</span> <span class="k3Sub">vs</span> <span data-notr>${E}</span></h3><label class="k3Lab">Compare <select id="kvN">${[5, 10, 20].map(v => `<option value="${v}"${v === KV.n ? " selected" : ""}>top ${v} alliances</option>`).join("")}</select></label>`
+    + `<article class="k3Card" data-kv="h2h"><h3 class="k3H"><span data-notr>${H}</span> <span class="k3Sub">vs</span> <span data-notr>${E}</span></h3><label class="k3Lab">Compare <select id="kvN">${[5, 10, 20].map(v => `<option value="${v}"${v === KV.n ? " selected" : ""}>top ${v} alliances</option>`).join("")}</select></label>`
     + `<p class="dhint">Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; only their 10 strongest get squad readings.</p>${leg}<div class="kvVs">${vs}</div>`
     + `<p class="dhint">Squad readings: <b>${A.sqN}</b> of ${A.members} for us, <b>${B.sqN}</b> of ${B.members} for them. Each side's 150 strongest players are read every day. Percentages compare us with them.</p>`
     + (sqOk ? "" : `<p class="kvNote">⏳ <span>The squad median, mean and 15M+ count aren't comparable yet: one side has squad readings for less than 60% of its players, and squads are read strongest first, which pushes those figures up. They even out as readings come in, usually within a day or two.</span></p>`)
     + (B.act == null ? `<p class="dhint">Activity for a newly set enemy needs a day of hourly readings before it shows.</p>` : "") + `</article>`
-    + card("Squad depth", leg + `<div id="kvDepth"></div>`, "Each side's players ranked by their strongest squad: where the lines cross, the other side runs out of strong squads first. The top of the curve is fully read every day.")
-    + card("Strong squads", leg + `<div class="kvVs">${thrRows}</div>`, "How many players can hold or break a fight.")
-    + card("Growth and projection", leg + `<div class="kvVs">${grow}</div>`
+    + card("Squad depth", leg + `<div id="kvDepth"></div>`, "Each side's players ranked by their strongest squad: where the lines cross, the other side runs out of strong squads first. The top of the curve is fully read every day.", "depth")
+    + card("Strong squads", leg + `<div class="kvVs">${thrRows}</div>`, "How many players can hold or break a fight.", "strong")
+    + cardK("growth", "Growth and projection", leg + `<div class="kvVs">${grow}</div>`
       + (proj != null ? `<p class="kvProj"><span>Might gap now:</span> <b>${sg(gap)}</b> · <span>projected at the battle:</span> <b>${sg(proj)}</b></p>` : "")
       + `<p class="dhint">Might gained comes from each player's 7-day history, read with their squads (${A.g7n} of our players, ${B.g7n} of theirs so far), scaled to the whole side. The projection assumes both sides keep growing at that pace until Saturday 15:00.</p>${kd ? "" : `<p class="dhint">Kills gained shows from the second day of snapshots.</p>`}`
-      + `<div class="kvCols"><div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(0)}"></span><span data-notr>${H}</span></h4><div class="k3Scroll">${allyGrow(sd.ours, sd.po)}</div></div><div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(1)}"></span><span data-notr>${E}</span></h4><div class="k3Scroll">${allyGrow(sd.theirs, sd.pt)}</div></div></div>`)
-    + card("Alliance matchups", `<div class="k3Scroll"><table class="k3T kvT"><thead><tr><th>#</th><th data-notr>${H}</th><th>Might</th><th>10 best squads</th><th></th><th data-notr>${E}</th><th>Might</th><th>10 best squads</th></tr></thead><tbody>${match}</tbody></table></div>`, "Our alliance at each rank against theirs. The arrows compare our might (top) and our 10 best squads added up (bottom) with theirs.")
-    + card("Attack windows", leg + `<div id="kvWin"></div><div id="kvWinTxt"></div>`, "Share of members seen doing anything (contributing, gaining activity points, kills or might) in each hour, over the last 7 days, in your local time. Green: the enemy's quietest hours.")
-    + card("Strongest players", leg + share(topSq, "Top 50 strongest squads") + share(topMi, "Top 100 by might") + `<div class="kvCols">${colList(0, "best", fmtPow, "strongest squads")}${colList(1, "best", fmtPow, "strongest squads")}</div>`)
-    + card("Top fighters", `<div class="kvCols">${colList(0, "kills", fmtPow, "kills")}${colList(1, "kills", fmtPow, "kills")}</div>` + (kd ? `<div class="kvCols">${colList(0, "kg", fmtPow, `kills gained, ${kd} days`)}${colList(1, "kg", fmtPow, `kills gained, ${kd} days`)}</div>` : `<p class="dhint">Kills gained this week shows from the second day of snapshots.</p>`))
-    + card("Levels", bandBlock("lv")) + card("Strongest squads", bandBlock("sq"))
-    + card("Might over time", `<div id="kvChart"></div>`, "Total might of each side's selected alliances, one point per day.");
+      + `<details class="kvMore"><summary>Per alliance</summary><div class="kvCols"><div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(0)}"></span><span data-notr>${H}</span></h4><div class="k3Scroll">${allyGrow(sd.ours, sd.po)}</div></div><div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(1)}"></span><span data-notr>${E}</span></h4><div class="k3Scroll">${allyGrow(sd.theirs, sd.pt)}</div></div></div></details>`)
+    + cardK("match", "Alliance matchups", `<div class="k3Scroll"><table class="k3T kvT"><thead><tr><th>#</th><th data-notr>${H}</th><th>Might</th><th>10 best squads</th><th></th><th data-notr>${E}</th><th>Might</th><th>10 best squads</th></tr></thead><tbody>${match}</tbody></table></div>`, "Our alliance at each rank against theirs. The arrows compare our might (top) and our 10 best squads added up (bottom) with theirs.")
+    + card("Attack windows", leg + `<div id="kvWin"></div><div id="kvWinTxt"></div>`, "Share of members seen doing anything (contributing, gaining activity points, kills or might) in each hour, over the last 7 days, in your local time. Green: the enemy's quietest hours.", "windows")
+    + card("Strongest players", leg + share(topSq, "Top 50 strongest squads") + share(topMi, "Top 100 by might") + `<div class="kvCols">${colList(0, "best", fmtPow, "strongest squads")}${colList(1, "best", fmtPow, "strongest squads")}</div>`, "", "strongest")
+    + cardK("fighters", "Top fighters", `<div class="kvCols">${colList(0, "kills", fmtPow, "kills")}${colList(1, "kills", fmtPow, "kills")}</div>` + (kd ? `<div class="kvCols">${colList(0, "kg", fmtPow, `kills gained, ${kd} days`)}${colList(1, "kg", fmtPow, `kills gained, ${kd} days`)}</div>` : `<p class="dhint">Kills gained this week shows from the second day of snapshots.</p>`))
+    + card("Levels", bandBlock("lv"), "", "levels") + card("Strongest squads", bandBlock("sq"), "", "bands")
+    + card("Might over time", `<div id="kvChart"></div>`, "Total might of each side's selected alliances, one point per day.", "chart");
   // squad depth chart
   if (N > 1) k3Chart($("#kvDepth"), Array.from({length: N}, (_, i) => i + 1), [{name: H, color: kvCol(0), values: Array.from({length: N}, (_, i) => ra[i] ?? null)}, {name: E, color: kvCol(1), values: Array.from({length: N}, (_, i) => rb[i] ?? null)}], v => fmtPow(v), {label: "Squad depth", xfmt: r => "#" + r, xname: "Rank"});
   else $("#kvDepth").innerHTML = `<p class="empty">No squad readings yet.</p>`;
@@ -3109,6 +3127,7 @@ function renderKvk() {
   k3Chart($("#kvWin"), Array.from({length: 24}, (_, h) => h), [{name: H, color: kvCol(0), values: pa}, {name: E, color: kvCol(1), values: pb}], v => Math.round(v) + "%", {label: "Attack windows", xfmt: h => String(h).padStart(2, "0") + ":00", xname: "Hour", zero: true, shade: quiet});
   const ranges = hs => { const out = []; for (const h of hs) { const l = out[out.length - 1]; if (l && l[1] === h - 1) l[1] = h; else out.push([h, h]); } return out.map(([a, b]) => `${String(a).padStart(2, "0")}:00–${String((b + 1) % 24).padStart(2, "0")}:00`).join(", "); };
   const busyUs = pa.map((v, h) => [v, h]).filter(x => x[0] != null).sort((a, b) => b[0] - a[0]).slice(0, 4).map(x => x[1]).sort((a, b) => a - b);
+  KV.sum.quiet = quiet.length ? ranges(quiet) : "";
   $("#kvWinTxt").innerHTML = quiet.length ? `<p class="kvProj"><span>Enemy's quietest hours:</span> <b data-notr>${ranges(quiet)}</b>${busyUs.length ? ` · <span>our busiest:</span> <b data-notr>${ranges(busyUs)}</b>` : ""}</p>` : `<p class="dhint">The enemy's activity fills in over the first day of hourly readings.</p>`;
 }
 document.addEventListener("change", e => { if (e.target.id === "kvN") { KV.n = +e.target.value; renderKvk(); } });
@@ -3151,7 +3170,7 @@ function xEnhance(body, key) {
     if (!h.querySelector(".xFold")) h.insertAdjacentHTML("beforeend", `<button type="button" class="xFold" data-xfold="${id}" aria-expanded="${!X_FOLD.has(id)}" aria-label="Fold or unfold this section"><span aria-hidden="true">▾</span></button>`);
   }
   body.querySelector(".xJump")?.remove();
-  if (cards.length > 3) {
+  if (cards.length > 3 && key !== "kvk") {
     const chips = cards.map(c => `<a class="xJ" href="#${c.id}" data-xjump="${c.id}">${esc(c.querySelector(".k3H").childNodes[0]?.textContent?.trim() || c.querySelector(".k3H").textContent.trim())}</a>`).join("");
     const per = `<label class="xPer"><span>Period</span> <select data-xrange><option value="7"${K3.range === "7" ? " selected" : ""}>7 days</option><option value="30"${K3.range === "30" ? " selected" : ""}>30 days</option><option value="all"${K3.range === "all" ? " selected" : ""}>All</option></select></label>`;
     const first = body.querySelector(":scope > article.k3Card");
@@ -3203,13 +3222,15 @@ document.addEventListener("click", e => {
   box.innerHTML = xTakeWhom(sd);
   if (less) { const t = box.getBoundingClientRect().top; if (t < 0 || t !== top) box.scrollIntoView({block: "start"}); }
 });
+let xWatchN = 10;
 function xWatch(sd) {
   const w = (K3.srv && K3.srv.watch) || {}, off = Math.round(-new Date().getTimezoneOffset() / 60);
-  const ps = sd.pt.filter(p => p.might != null).sort((a, b) => (b.best || 0) - (a.best || 0) || b.might - a.might).slice(0, 30);
+  const all = sd.pt.filter(p => p.might != null).sort((a, b) => (b.best || 0) - (a.best || 0) || b.might - a.might).slice(0, 60), ps = all.slice(0, xWatchN);
   const strip = u => { const c = w[u]; if (!c || !c.some(Boolean)) return `<span class="k3Sub">—</span>`; const loc = Array.from({length: 24}, (_, h) => c[((h - off) % 24 + 24) % 24]), m = Math.max(...loc);
     return `<span class="xStrip" title="Activity by hour, your time">${loc.map(v => `<i style="opacity:${v ? (0.25 + 0.75 * v / m).toFixed(2) : 0.08}"></i>`).join("")}</span>`; };
   const peak = u => { const c = w[u]; if (!c || !c.some(Boolean)) return ""; const loc = Array.from({length: 24}, (_, h) => [c[((h - off) % 24 + 24) % 24], h]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]).sort((a, b) => a - b); return loc.map(h => String(h).padStart(2, "0") + "h").join(" "); };
-  return `<div class="k3Scroll"><table class="k3T xWatchT"><thead><tr><th>#</th><th>Player</th><th>Squads</th><th>7 days</th><th>Kills gained</th><th>Active hours</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${i + 1}</td><td>${xName(p.u, p.name)} <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}] Lv ${p.lv ?? "—"}</span></td><td class="xSq">${p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "—"}</td><td>${p.g7 == null ? "—" : (p.g7 >= 0 ? "+" : "−") + fmtPow(Math.abs(p.g7))}</td><td>${p.kg == null ? "—" : fmtPow(p.kg)}</td><td>${strip(p.u)} <span class="k3Sub">${peak(p.u)}</span></td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="k3Scroll"><table class="k3T xWatchT"><thead><tr><th>#</th><th>Player</th><th>Squads</th><th>7 days</th><th>Kills gained</th><th>Active hours</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${i + 1}</td><td>${xName(p.u, p.name)} <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}] Lv ${p.lv ?? "—"}</span></td><td class="xSq">${p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "—"}</td><td>${p.g7 == null ? "—" : (p.g7 >= 0 ? "+" : "−") + fmtPow(Math.abs(p.g7))}</td><td>${p.kg == null ? "—" : fmtPow(p.kg)}</td><td>${strip(p.u)} <span class="k3Sub">${peak(p.u)}</span></td></tr>`).join("")}</tbody></table></div>`
+    + `<div class="xTwMore"><span class="k3Sub">Top ${ps.length}</span>${all.length > xWatchN ? `<button type="button" class="ghost" data-xwn="${xWatchN < 30 ? 30 : 60}">Show more</button>` : ""}${xWatchN > 10 ? `<button type="button" class="linkBtn" data-xwn="10">Show fewer</button>` : ""}</div>`;
 }
 /* "who can take whom" popup: the player's stats and every player of the other server with a stronger squad */
 function xTwOpen(uid, opener) {
@@ -3273,6 +3294,57 @@ document.addEventListener("change", async e => {
   logIt(`KvK log: ${entries[k].date} ${field} updated`); toast("KvK log updated");
 });
 
+/* KvK page sub-tabs: a summary strip, then one short group of cards at a time */
+const KV_TABS = [["overview", "Overview", ["h2h", "growth", "chart"]], ["squads", "Squads", ["depth", "strong", "levels", "bands"]], ["players", "Players", ["tw", "strongest", "fighters"]], ["alliances", "Alliances", ["match", "windows"]], ["enemy", "Enemy", ["watch"]], ["log", "Log", ["log"]]];
+const KV_WIDE = new Set(["h2h", "tw", "watch", "match", "log", "strongest", "fighters", "growth"]);
+const kvTabsShown = () => KV_TABS.filter(t => t[0] !== "log" || !DNC_PUBLIC);
+let KV_SUB = (() => { const h = (location.hash.match(/^#kvk\/(\w+)/) || [])[1]; let v = h; if (!v) { try { v = localStorage.getItem("dncKvSub"); } catch (e) { v = null; } } return kvTabsShown().some(t => t[0] === v) ? v : "overview"; })();
+function xKvOutclass(sd) {
+  const tops = ps => ps.filter(p => p.best != null).sort((a, b) => b.best - a.best).slice(0, 100), A = tops(sd.po), B = tops(sd.pt);
+  if (A.length < 10 || B.length < 10) return null;
+  const n = (X, Y) => X.filter(p => Y.filter(q => q.best < p.best).length >= 0.8 * Y.length).length;
+  return [n(A, B), n(B, A)];
+}
+function xKvLayout(body, sd) {
+  const sm = KV.sum || {}, oc = xKvOutclass(sd), b = kvBattle();
+  const left = b.live ? "Battle on now" : b.ms > 0 ? (() => { const d = Math.floor(b.ms / 864e5), h = Math.floor(b.ms % 864e5 / 36e5), m = Math.floor(b.ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : `${h}h ${m}m`; })() : "";
+  const tile = (l, v, cls = "") => `<div class="kvTile"><span>${l}</span><b class="${cls}">${v}</b></div>`;
+  const gapTxt = sm.gap == null ? "—" : (sm.gap >= 0 ? "+" : "−") + Math.abs(sm.gap) + "%";
+  const strip = `<div class="kvSum">${tile(`Might, top ${KV.n}`, gapTxt, sm.gap == null ? "" : sm.gap >= 0 ? "up" : "down")}${tile("Squad 1 at 20M+", sm.s20 ? `<span data-notr>${sm.s20[0]} / ${sm.s20[1]}</span>` : "—", sm.s20 ? (sm.s20[0] >= sm.s20[1] ? "up" : "down") : "")}${tile("Top 100 outclass", oc ? `<span data-notr>${oc[0]} / ${oc[1]}</span>` : "—", oc ? (oc[0] >= oc[1] ? "up" : "down") : "")}${tile("Enemy's quietest hours", sm.quiet ? `<span data-notr>${esc(sm.quiet.split(", ")[0])}</span>` : "—")}</div>`;
+  const per = `<label class="xPer"><span>Period</span> <select data-xrange><option value="7"${K3.range === "7" ? " selected" : ""}>7 days</option><option value="30"${K3.range === "30" ? " selected" : ""}>30 days</option><option value="all"${K3.range === "all" ? " selected" : ""}>All</option></select></label>`;
+  const nav = `<nav class="xJump kvTabs" role="tablist" aria-label="Sections">${kvTabsShown().map(([k, l]) => `<button type="button" role="tab" class="xJ" data-kvsub="${k}" aria-selected="${k === KV_SUB}">${l}</button>`).join("")}${left ? `<span class="kvLeft" title="Next battle:">⚔️ <b>${left}</b></span>` : ""}</nav>`;
+  const first = body.querySelector(":scope > article.k3Card"); if (!first) return;
+  body.querySelectorAll(":scope > .kvSum, :scope > .kvTabs, :scope > .kvGrid").forEach(x => x.remove());
+  first.insertAdjacentHTML("beforebegin", strip + nav + `<div class="kvGrid"></div>`);
+  const grid = body.querySelector(":scope > .kvGrid");
+  for (const c of [...body.querySelectorAll(":scope > article.k3Card")]) { if (!c.dataset.kv) c.dataset.kv = "other"; if (KV_WIDE.has(c.dataset.kv)) c.classList.add("kvWide"); grid.appendChild(c); }
+  grid.insertAdjacentHTML("beforeend", per.replace('class="xPer"', 'class="xPer kvPer"'));
+  xKvShow();
+}
+function xKvShow() {
+  const grid = document.querySelector("#kvkBody > .kvGrid"); if (!grid) return;
+  const keys = (kvTabsShown().find(t => t[0] === KV_SUB) || kvTabsShown()[0])[2];
+  for (const c of grid.querySelectorAll(":scope > article.k3Card")) c.hidden = !keys.includes(c.dataset.kv);
+  const per = grid.querySelector(".kvPer"); if (per) per.hidden = KV_SUB !== "overview";
+  document.querySelectorAll("#kvkBody [data-kvsub]").forEach(x => x.setAttribute("aria-selected", String(x.dataset.kvsub === KV_SUB)));
+  /* charts are drawn at their box's width: draw again any that became visible or changed width */
+  for (const box of grid.querySelectorAll(":scope > article:not([hidden]) [data-k3redraw]")) if (box._k3a && box.clientWidth && Math.abs(box.clientWidth - (box._k3w || 0)) > 4) k3Chart(box, ...box._k3a);
+}
+{ const base = k3Chart; k3Chart = function (box, ...a) { if (box && box.id && /^kv/.test(box.id)) { box._k3a = a; box.dataset.k3redraw = ""; } const r = base(box, ...a); if (box) box._k3w = box.clientWidth; return r; }; }
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-kvsub]"); if (!t) return;
+  KV_SUB = t.dataset.kvsub; try { localStorage.setItem("dncKvSub", KV_SUB); } catch (x) { /* not kept */ }
+  try { history.replaceState(null, "", "#kvk/" + KV_SUB); } catch (x) { /* the address bar may not follow */ }
+  xKvShow(); t.scrollIntoView({block: "nearest", inline: "nearest"});
+  const nav = document.querySelector("#kvkBody > .kvTabs"); if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({block: "start"});
+});
+function kvSubFromHash() { const h = (location.hash.match(/^#kvk\/(\w+)/) || [])[1]; if (h && kvTabsShown().some(t => t[0] === h) && h !== KV_SUB) { KV_SUB = h; xKvShow(); } }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-xwn]"); if (!b) return;
+  const box = document.getElementById("xWatchBox"), sd = kvSides(); if (!box || !sd) return;
+  xWatchN = Number(b.dataset.xwn); box.innerHTML = xWatch(sd); xCardTables(box.closest("article") || box);
+});
+
 /* KvK page: add the new cards after the base render */
 { const base = renderKvk;
   renderKvk = function () {
@@ -3281,12 +3353,13 @@ document.addEventListener("change", async e => {
     const sd = kvSides();
     if (sd) {
       const ref = [...body.querySelectorAll(":scope > article.k3Card")].find(c => /Top fighters|Meilleurs|أفضل المقاتلين|trodaithe/.test(c.querySelector(".k3H")?.textContent || "")) || null;
-      const html = `<article class="k3Card"><h3 class="k3H">Who can take whom</h3><p class="dhint">Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.</p><div id="xTwBox">${xTakeWhom(sd)}</div></article>`
-        + `<article class="k3Card"><h3 class="k3H">Enemy watchlist</h3><p class="dhint">The enemy's 30 strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).</p>${xWatch(sd)}</article>`;
+      const html = `<article class="k3Card" data-kv="tw"><h3 class="k3H">Who can take whom</h3><p class="dhint">Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.</p><div id="xTwBox">${xTakeWhom(sd)}</div></article>`
+        + `<article class="k3Card" data-kv="watch"><h3 class="k3H">Enemy watchlist</h3><p class="dhint">The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).</p><div id="xWatchBox">${xWatch(sd)}</div></article>`;
       if (ref) ref.insertAdjacentHTML("beforebegin", html); else body.insertAdjacentHTML("beforeend", html);
     }
-    if (!DNC_PUBLIC) body.insertAdjacentHTML("beforeend", xLogCard(sd));
+    if (!DNC_PUBLIC) body.insertAdjacentHTML("beforeend", xLogCard(sd).replace('<article class="k3Card"', '<article class="k3Card" data-kv="log"'));
     xEnhance(body, "kvk");
+    if (sd) xKvLayout(body, sd);
   }; }
 { const base = renderSrv; renderSrv = function () { base(); xEnhance($("#srvBody"), "srv"); }; }
 
@@ -4075,7 +4148,15 @@ fr: {
 "e.g. Abc": "ex. Abc",
 "Show more": "Afficher plus",
 "Show fewer": "Afficher moins",
-"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Les escouades les plus fortes de chaque camp, avec la part du top 100 adverse qu'elles surpassent. Vert : plus fortes que 80 % ou plus. Touchez un nom pour voir qui est plus fort sur l'autre serveur ; Afficher plus descend jusqu'au top 100."
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Les escouades les plus fortes de chaque camp, avec la part du top 100 adverse qu'elles surpassent. Vert : plus fortes que 80 % ou plus. Touchez un nom pour voir qui est plus fort sur l'autre serveur ; Afficher plus descend jusqu'au top 100.",
+"Overview": "Vue d'ensemble",
+"Players": "Joueurs",
+"Enemy": "Ennemi",
+"Log": "Journal",
+"Top 100 outclass": "Top 100 surclassants",
+"Enemy's quietest hours": "Heures les plus calmes de l'ennemi",
+"The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Les escouades ennemies les plus fortes : toutes leurs escouades, la croissance de puissance sur 7 jours, les éliminations gagnées et leurs heures d'activité habituelles (votre heure, 7 derniers jours ; plus foncé = plus souvent).",
+"Per alliance": "Par alliance"
 },
 ar: {
 "DNC management": "إدارة DNC",
@@ -4736,7 +4817,15 @@ ar: {
 "e.g. Abc": "مثلًا Abc",
 "Show more": "عرض المزيد",
 "Show fewer": "عرض أقل",
-"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "أقوى فرق كل جانب، مع نسبة أفضل 100 لدى الجانب الآخر التي تتفوق عليها. الأخضر: أقوى من 80% أو أكثر. اضغط على اسم لترى من هو أقوى في الخادم الآخر؛ عرض المزيد يصل حتى أفضل 100."
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "أقوى فرق كل جانب، مع نسبة أفضل 100 لدى الجانب الآخر التي تتفوق عليها. الأخضر: أقوى من 80% أو أكثر. اضغط على اسم لترى من هو أقوى في الخادم الآخر؛ عرض المزيد يصل حتى أفضل 100.",
+"Overview": "نظرة عامة",
+"Players": "اللاعبون",
+"Enemy": "العدو",
+"Log": "السجل",
+"Top 100 outclass": "يتفوقون في أفضل 100",
+"Enemy's quietest hours": "أهدأ ساعات العدو",
+"The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "أقوى فرق العدو: جميع فرقهم، ونمو القوة خلال 7 أيام، والقتلى المكتسبة، ومتى يُرون نشطين عادةً (بتوقيتك، آخر 7 أيام؛ الأغمق يعني أكثر).",
+"Per alliance": "حسب التحالف"
 },
 ga: {
 "DNC management": "Bainistíocht DNC",
@@ -5397,7 +5486,15 @@ ga: {
 "e.g. Abc": "m.sh. Abc",
 "Show more": "Taispeáin tuilleadh",
 "Show fewer": "Taispeáin níos lú",
-"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Na scuadanna is láidre ar gach taobh, leis an gcion de 100 is fearr an taoibh eile a sháraíonn siad. Glas: níos láidre ná 80% nó níos mó. Tapáil ainm le feiceáil cé atá níos láidre ar an bhfreastalaí eile; téann Taispeáin tuilleadh síos go dtí an 100 is fearr."
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Na scuadanna is láidre ar gach taobh, leis an gcion de 100 is fearr an taoibh eile a sháraíonn siad. Glas: níos láidre ná 80% nó níos mó. Tapáil ainm le feiceáil cé atá níos láidre ar an bhfreastalaí eile; téann Taispeáin tuilleadh síos go dtí an 100 is fearr.",
+"Overview": "Forbhreathnú",
+"Players": "Imreoirí",
+"Enemy": "Namhaid",
+"Log": "Logáil",
+"Top 100 outclass": "Barr 100 níos fearr",
+"Enemy's quietest hours": "Uaireanta is ciúine an namhad",
+"The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Na scuadanna is láidre ag an namhaid: a scuadanna go léir, fás nirt 7 lá, maruithe a gnóthaíodh, agus cathain a fheictear gníomhach iad de ghnáth (d'am féin, 7 lá anuas; níos dorcha = níos minice).",
+"Per alliance": "De réir comhghuaillíochta"
 },
 es: {
 "DNC management": "Gestión DNC",
@@ -6058,7 +6155,15 @@ es: {
 "e.g. Abc": "p. ej. Abc",
 "Show more": "Mostrar más",
 "Show fewer": "Mostrar menos",
-"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Las escuadras más fuertes de cada lado, con la proporción del top 100 del otro lado que superan. Verde: más fuertes que el 80 % o más. Toca un nombre para ver quién es más fuerte en el otro servidor; Mostrar más llega hasta el top 100."
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Las escuadras más fuertes de cada lado, con la proporción del top 100 del otro lado que superan. Verde: más fuertes que el 80 % o más. Toca un nombre para ver quién es más fuerte en el otro servidor; Mostrar más llega hasta el top 100.",
+"Overview": "Resumen",
+"Players": "Jugadores",
+"Enemy": "Enemigo",
+"Log": "Registro",
+"Top 100 outclass": "Top 100 superiores",
+"Enemy's quietest hours": "Horas más tranquilas del enemigo",
+"The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Las escuadras más fuertes del enemigo: todas sus escuadras, crecimiento de poder en 7 días, bajas ganadas y cuándo suelen estar activos (tu hora, últimos 7 días; más oscuro = más a menudo).",
+"Per alliance": "Por alianza"
 },
 ru: {
 "DNC management": "Управление DNC",
@@ -6719,7 +6824,15 @@ ru: {
 "e.g. Abc": "например, Abc",
 "Show more": "Показать больше",
 "Show fewer": "Показать меньше",
-"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Сильнейшие отряды каждой стороны и доля топ 100 другой стороны, которую они превосходят. Зелёный: сильнее 80 % и более. Нажмите на имя, чтобы увидеть, кто сильнее на другом сервере; «Показать больше» — до топ 100."
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Сильнейшие отряды каждой стороны и доля топ 100 другой стороны, которую они превосходят. Зелёный: сильнее 80 % и более. Нажмите на имя, чтобы увидеть, кто сильнее на другом сервере; «Показать больше» — до топ 100.",
+"Overview": "Обзор",
+"Players": "Игроки",
+"Enemy": "Враг",
+"Log": "Журнал",
+"Top 100 outclass": "Превосходят в топ 100",
+"Enemy's quietest hours": "Самые тихие часы врага",
+"The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Сильнейшие отряды врага: все их отряды, рост мощи за 7 дней, убийства и когда они обычно активны (ваше время, последние 7 дней; темнее — чаще).",
+"Per alliance": "По альянсам"
 }
 };
 /* wording with numbers or names in it */
@@ -6778,6 +6891,8 @@ const I18N_RXN = [
   [/^(.+), (.+) · (in \d.+)$/, {fr: "$1, $2 · ~3", ar: "$1، $2 · ~3", ga: "$1, $2 · ~3", es: "$1, $2 · ~3", ru: "$1, $2 · ~3"}],
   [/^(.+), (.+) · starting now$/, {fr: "%1, $2 · ça commence", ar: "%1، $2 · يبدأ الآن", ga: "%1, $2 · ag tosú anois", es: "%1, $2 · empieza ya", ru: "%1, $2 · начинается"}],
   [/^Top (\d+) of each side$/, {fr: "Top $1 de chaque camp", ar: "أفضل $1 لكل جانب", ga: "An $1 is fearr ar gach taobh", es: "Top $1 de cada lado", ru: "Топ $1 каждой стороны"}],
+  [/^Might, top (\d+)$/, {fr: "Puissance, top $1", ar: "القوة، أفضل $1", ga: "Neart, barr $1", es: "Poder, top $1", ru: "Мощь, топ $1"}],
+  [/^Top (\d+)$/, {fr: "Top $1", ar: "أفضل $1", ga: "Barr $1", es: "Top $1", ru: "Топ $1"}],
   [/^(\d+d \d+h|\d+h \d+m)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^(in \d+[dhm](?: \d+[hm])?)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^No one has signed up for (.+) duties yet$/, {fr: "Personne ne s'est encore inscrit aux tâches de $1", ar: "لم يسجل أحد بعد في مهام $1", ga: "Níl aon duine cláraithe do dhualgais $1 fós", es: "Nadie se ha apuntado aún a las tareas de $1", ru: "Никто ещё не записался на задачи «$1»"}],
