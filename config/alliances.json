@@ -39,8 +39,8 @@
         1
       ],
       "max": 10,
-      "max_tags": 30,
-      "_note": "KvK enemy alliances set on the DNC page's Opponents tab (up to 30 tags): the 10 strongest by might are polled every 2 hours with 1 key, every hour with 2 or more, and get squad lookups"
+      "max_tags": 40,
+      "_note": "KvK enemy alliances set on the DNC page's Opponents tab (up to 40 tags): the 10 strongest by might are polled every 2 hours with 1 key, every hour with 2 or more, and get squad lookups"
     },
     "KC": {
       "every_hours": 24,

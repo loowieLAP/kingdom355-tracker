@@ -59,6 +59,18 @@ def imported_changes():
     return out
 
 
+def imported_last_active():
+    """Last detected activity of enemy players from before the tracker followed them, kept in data/import/last-active-*.json ({last_active: {uid: epoch}})."""
+    out = {}
+    for p in sorted((ROOT / "data" / "import").glob("last-active-*.json")):
+        try:
+            for u, t in (json.loads(p.read_text(encoding="utf-8")).get("last_active") or {}).items():
+                if t and t > out.get(u, 0): out[u] = int(t)
+        except Exception:
+            continue
+    return out
+
+
 def all_changes():
     seen, out = set(), []
     for c in load("changes.json", []) + imported_changes():
@@ -164,7 +176,7 @@ def kvk_cfg():
     except Exception:
         return None, []
     server = str(o.get("server") or "").strip()
-    tags = [str(t).strip() for t in (o.get("tags") or []) if str(t).strip()][:int(TIERS.get("K", {}).get("max_tags", 30))]
+    tags = [str(t).strip() for t in (o.get("tags") or []) if str(t).strip()][:int(TIERS.get("K", {}).get("max_tags", 40))]
     return (server, tags) if server and tags and server != str(CFG["server"]) else (None, [])
 
 
@@ -621,13 +633,23 @@ def build_latest(keys, run_info):
         bref = next((bh[j] for j in range(max(0, li - 7), li) if bh.get(j) is not None), None)
         row += [g7, kn, sqd.get("sq") or [], (kn - ref) if kn is not None and ref is not None else None,
                 (bnow - bref) if bnow is not None and bref is not None else None, act7(u)]
-    index.update(last)  # [name, tag, might, level, squad 1, strongest squad, might 7d, kills, squads, kills gained, strongest squad change, activity 7d]
+    index.update(last)  # [name, tag, might, level, squad 1, strongest squad, might 7d, kills, squads, kills gained, strongest squad change, activity 7d, last active]
     for u, r in roster.items():  # players seen since the last snapshot
         if r.get("tag") and u not in index:
             sq = (squads.get(u) or {}).get("sq") or []
             g7 = (squads.get(u) or {}).get("g7")
             index[u] = [r["name"], r["tag"], r.get("power"), r.get("lv"), sq[0] if sq else None, max(sq) if sq else None, g7, r.get("kills"), sq, None, None, act7(u)]
-    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "fields": ["name", "tag", "might", "level", "squad1", "best_squad", "might_7d", "kills", "squads", "kills_gain", "best_squad_change", "activity_7d"],
+    # last active (enemy players only: our own members' online habits are never published): newest detected activity, from our polls or the imported list
+    seed = imported_last_active()
+    for u, row in index.items():
+        while len(row) < 12: row.append(None)
+        if ":" not in str(row[1] or ""):
+            row.append(None); continue
+        h = hist.get(u) or {}
+        mine = max((h.get("c") or []) + (h.get("o") or []), default=0)
+        t = max(mine, seed.get(u, 0))
+        row.append(t or None)
+    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "fields": ["name", "tag", "might", "level", "squad1", "best_squad", "might_7d", "kills", "squads", "kills_gain", "best_squad_change", "activity_7d", "last_active"],
                                     "kills_gain_days": min(7, max(0, len(dates) - 1)), "players": index})
     for k, sh in enumerate(shards):
         dump(LATEST / "hist" / f"{k:02d}.json", {"days": dates, "p": sh})

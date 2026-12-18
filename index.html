@@ -1838,6 +1838,7 @@ function logIt(text) {
 const OWNER_DEFAULT_NAME = "Loowie";
 const RELEASES = [
   {date: "2026-12-18", by: "owner", items: [
+    "KvK: every alliance of the enemy server is now followed (36, from an imported list of server 360, including AFP, their 7th strongest), a Whole servers card on the Enemy tab, an \"all alliances\" comparison, and each enemy player's last active time in the watchlist, pop-ups and Player history",
     "KvK comparison: a summary strip with the key figures, and sub-tabs (Overview, Squads, Players, Alliances, Enemy, and Log on the R4 page) instead of one long page; two cards side by side on wide screens; Who can take whom and the enemy watchlist expand with Show more",
     "Languages: Spanish and Russian added; every page, tab, chart and pop-up is now translated in all languages, and dates follow the chosen language. The dnc355 site starts in English and has a small language button in its top bar",
     "Home: a dashboard with the battle countdown, the KvK headline, today's caravan, coming events and (R4 page) the fastest growers",
@@ -2343,10 +2344,10 @@ $("#oppBody").addEventListener("change", e => { if (e.target.matches("[data-osor
 /* KvK enemy: their server and up to 10 alliance tags. The server tracker on GitHub polls them every 2 hours and reads their squads on rotation. */
 function kvkCard(set, w) {
   const o = set.kvk || {}, tags = Array.isArray(o.tags) ? o.tags : [], has = !!(o.server && tags.length);
-  const form = w ? `<form class="oppForm kvkForm" autocomplete="off"><label>Server<input name="server" inputmode="numeric" maxlength="5" value="${esc(o.server || "")}" placeholder="e.g. 357"></label><label class="kvkTags">Their alliance tags (up to 30)<textarea name="tags" rows="3" maxlength="300" placeholder="e.g. DFU, ABC, XYZ">${esc(tags.join(", "))}</textarea></label><button class="primary" type="submit">Save</button>${has ? `<button type="button" class="linkBtn" data-oclear="kvk">Clear</button>` : ""}</form>` : "";
+  const form = w ? `<form class="oppForm kvkForm" autocomplete="off"><label>Server<input name="server" inputmode="numeric" maxlength="5" value="${esc(o.server || "")}" placeholder="e.g. 357"></label><label class="kvkTags">Their alliance tags (up to 40)<textarea name="tags" rows="3" maxlength="400" placeholder="e.g. DFU, ABC, XYZ">${esc(tags.join(", "))}</textarea></label><button class="primary" type="submit">Save</button>${has ? `<button type="button" class="linkBtn" data-oclear="kvk">Clear</button>` : ""}</form>` : "";
   const body = !has ? `<p class="empty">No KvK enemy set yet.${w ? " Type their server number and the tags of their strongest alliances, then Save." : ""}</p>`
     : `<p class="oppHead"><b>Server ${esc(o.server)}</b> · <span data-notr>${tags.map(t => "[" + esc(t) + "]").join(" ")}</span></p><p class="dhint">The server tracker reads all of them once a day, and follows the 10 strongest every hour with their players' squads. A change is picked up with the next morning refresh, around 07:40, and shows on the next day's charts.</p><p><a class="linkBtn" href="#server">See them on Server monitoring ›</a></p>`;
-  return `<article class="oppCard"><h3 class="oppH">KvK enemy</h3><p class="dhint">The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 30. It ranks them by might and follows the 10 strongest closely.</p>${form}${body}</article>`;
+  return `<article class="oppCard"><h3 class="oppH">KvK enemy</h3><p class="dhint">The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.</p>${form}${body}</article>`;
 }
 $("#oppBody").addEventListener("submit", async e => {
   const f = e.target.closest(".kvkForm"); if (!f) return; e.preventDefault(); if (!db || !S.canWrite) return;
@@ -2355,7 +2356,7 @@ $("#oppBody").addEventListener("submit", async e => {
   if (server === "355") { note("That's our own server: type the KvK enemy's server number."); return; }
   if (!tags.length) { note("Type at least one alliance tag."); return; }
   const bad = tags.filter(t => !/^[A-Za-z0-9]{2,6}$/.test(t)); if (bad.length) { note(`These don't look like alliance tags: ${bad.join(", ")}. Use 2 to 6 letters or numbers, without the brackets.`); return; }
-  if (tags.length > 30) { note("Up to 30 alliances: keep their strongest ones."); return; }
+  if (tags.length > 40) { note("Up to 40 alliances: keep their strongest ones."); return; }
   if (!await confirmBox(`Set the KvK enemy to server ${server}: ${tags.map(t => "[" + t + "]").join(" ")}? The server tracker starts following them after the next morning refresh, around 07:40.`, "Save")) return;
   const next = Object.assign({}, S.opp || {}, {kvk: {server, tags, at: new Date().toISOString(), by: ME_ID || ""}});
   try { await write(() => db.doc("meta/opponents").set(next)); } catch (x) { return; }
@@ -2992,7 +2993,7 @@ async function renderPhChart() {
     const runs = []; for (const r of rows) { const t = r[1] || ""; if (!runs.length || runs[runs.length - 1].t !== t) runs.push({t, from: r[0], to: r[0]}); else runs[runs.length - 1].to = r[0]; }
     const dPow = last && first && last !== first && last[3] != null && first[3] != null ? last[3] - first[3] : null;
     return `<article class="k3Card phCard"><h3 class="k3H"><span class="k3Dot" style="background:${k3Col(K3.phSlots[u])}"></span> <span data-notr>${esc(p.name)}</span> <span class="k3Sub" data-notr>${p.tag ? "[" + esc(k3L(p.tag)) + "]" : ""}</span></h3>`
-      + (!h ? `<p class="dhint">No daily history yet: this player appears in tomorrow's snapshot.</p>` : `<dl class="phStats"><div><dt>Might</dt><dd>${fmtPow(last && last[3])}${dPow != null ? ` <span class="k3Sub">${dPow >= 0 ? "+" : "−"}${fmtPow(Math.abs(dPow))} since ${esc(k3Day(days[first[0]]))}</span>` : ""}</dd></div><div><dt>Sanctuary level</dt><dd>${last && last[2] != null ? last[2] : "—"}</dd></div><div><dt>Kills</dt><dd>${fmtPow(last && last[4])}</dd></div><div><dt>Squads</dt><dd>${sq ? sq[1].map(fmtPow).join(" · ") + ` <span class="k3Sub">read ${esc(k3Day(sq[0]))}</span>` : "not read yet"}</dd></div><div><dt>Alliances</dt><dd data-notr>${runs.slice().reverse().map(r => `${r.t ? "[" + esc(k3L(r.t)) + "]" : "—"} <span class="k3Sub">${esc(k3Day(days[r.from]))}${r.to !== r.from ? " – " + esc(k3Day(days[r.to])) : ""}</span>`).join("<br>")}</dd></div></dl>`)
+      + (!h ? `<p class="dhint">No daily history yet: this player appears in tomorrow's snapshot.</p>` : `<dl class="phStats">${kvLa(u) ? `<div><dt>Last active</dt><dd>${kvAgo(kvLa(u))}</dd></div>` : ""}<div><dt>Might</dt><dd>${fmtPow(last && last[3])}${dPow != null ? ` <span class="k3Sub">${dPow >= 0 ? "+" : "−"}${fmtPow(Math.abs(dPow))} since ${esc(k3Day(days[first[0]]))}</span>` : ""}</dd></div><div><dt>Sanctuary level</dt><dd>${last && last[2] != null ? last[2] : "—"}</dd></div><div><dt>Kills</dt><dd>${fmtPow(last && last[4])}</dd></div><div><dt>Squads</dt><dd>${sq ? sq[1].map(fmtPow).join(" · ") + ` <span class="k3Sub">read ${esc(k3Day(sq[0]))}</span>` : "not read yet"}</dd></div><div><dt>Alliances</dt><dd data-notr>${runs.slice().reverse().map(r => `${r.t ? "[" + esc(k3L(r.t)) + "]" : "—"} <span class="k3Sub">${esc(k3Day(days[r.from]))}${r.to !== r.from ? " – " + esc(k3Day(days[r.to])) : ""}</span>`).join("<br>")}</dd></div></dl>`)
       + `</article>`;
   }).join("");
 }
@@ -3013,6 +3014,10 @@ var kvkReady = false;
 const KV = {n: 10, col: ["#257de0", "#f47230"], colDark: ["#338ced", "#e76624"]};
 const kvCol = i => (document.documentElement.dataset.ui === "dark" ? KV.colDark : KV.col)[i];
 /* players index fields: [name, tag, might, level, squad 1, strongest squad, might 7d, kills, squads, kills gained] */
+/* last detected activity, enemy players only (index field 12, epoch seconds) */
+function kvAgo(ts) { if (!ts) return "—"; const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+function kvLa(u) { const p = ((K3.idx && K3.idx.players) || {})[u]; return p && String(p[1] || "").includes(":") ? p[12] || null : null; }
+const kvTopTxt = () => KV.n >= 99 ? "all alliances" : `top ${KV.n} alliances`;
 function kvSides() {
   const t = (K3.srv && K3.srv.table) || [], foes = t.filter(a => a.tag.includes(":"));
   if (!foes.length) return null;
@@ -3021,7 +3026,7 @@ function kvSides() {
   const by = (a, b) => (b.power || 0) - (a.power || 0);
   const ours = t.filter(a => !a.tag.includes(":")).sort(by).slice(0, KV.n), theirs = foes.filter(a => a.tag.startsWith(es + ":")).sort(by).slice(0, KV.n);
   const idx = (K3.idx && K3.idx.players) || {};
-  const pl = tags => { const st = new Set(tags); return Object.entries(idx).filter(([, p]) => st.has(p[1])).map(([u, p]) => ({u, name: p[0], tag: p[1], might: p[2], lv: p[3], sq1: p[4], best: p[5], g7: p[6], kills: p[7], sqs: p[8] || [], kg: p[9]})); };
+  const pl = tags => { const st = new Set(tags); return Object.entries(idx).filter(([, p]) => st.has(p[1])).map(([u, p]) => ({u, name: p[0], tag: p[1], might: p[2], lv: p[3], sq1: p[4], best: p[5], g7: p[6], kills: p[7], sqs: p[8] || [], kg: p[9], la: p[12] || null})); };
   return {home: String((K3.srv && K3.srv.server) || 355), enemy: es, ours, theirs, po: pl(ours.map(a => a.tag)), pt: pl(theirs.map(a => a.tag))};
 }
 function kvStats(al, ps) {
@@ -3096,7 +3101,7 @@ function renderKvk() {
   const cardK = (key, title, body, hint) => card(title, body, hint, key);
   const card = (title, body, hint, key) => `<article class="k3Card"${key ? ` data-kv="${key}"` : ""}><h3 class="k3H">${title}</h3>${hint ? `<p class="dhint">${hint}</p>` : ""}${body}</article>`;
   box.innerHTML = kvCountdown() + `<p class="k3Info"><span>Server data:</span> <b>${esc(k3When(K3.srv.updated))}</b> <span class="refTxt">(${K3_REFRESH})</span></p>`
-    + `<article class="k3Card" data-kv="h2h"><h3 class="k3H"><span data-notr>${H}</span> <span class="k3Sub">vs</span> <span data-notr>${E}</span></h3><label class="k3Lab">Compare <select id="kvN">${[5, 10, 20].map(v => `<option value="${v}"${v === KV.n ? " selected" : ""}>top ${v} alliances</option>`).join("")}</select></label>`
+    + `<article class="k3Card" data-kv="h2h"><h3 class="k3H"><span data-notr>${H}</span> <span class="k3Sub">vs</span> <span data-notr>${E}</span></h3><label class="k3Lab">Compare <select id="kvN">${[5, 10, 20, 99].map(v => `<option value="${v}"${v === KV.n ? " selected" : ""}>${v === 99 ? "all alliances" : `top ${v} alliances`}</option>`).join("")}</select></label>`
     + `<p class="dhint">Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; only their 10 strongest get squad readings.</p>${leg}<div class="kvVs">${vs}</div>`
     + `<p class="dhint">Squad readings: <b>${A.sqN}</b> of ${A.members} for us, <b>${B.sqN}</b> of ${B.members} for them. Each side's 150 strongest players are read every day. Percentages compare us with them.</p>`
     + (sqOk ? "" : `<p class="kvNote">⏳ <span>The squad median, mean and 15M+ count aren't comparable yet: one side has squad readings for less than 60% of its players, and squads are read strongest first, which pushes those figures up. They even out as readings come in, usually within a day or two.</span></p>`)
@@ -3232,13 +3237,13 @@ function xWatch(sd) {
   const strip = u => { const c = w[u]; if (!c || !c.some(Boolean)) return `<span class="k3Sub">—</span>`; const loc = Array.from({length: 24}, (_, h) => c[((h - off) % 24 + 24) % 24]), m = Math.max(...loc);
     return `<span class="xStrip" title="Activity by hour, your time">${loc.map(v => `<i style="opacity:${v ? (0.25 + 0.75 * v / m).toFixed(2) : 0.08}"></i>`).join("")}</span>`; };
   const peak = u => { const c = w[u]; if (!c || !c.some(Boolean)) return ""; const loc = Array.from({length: 24}, (_, h) => [c[((h - off) % 24 + 24) % 24], h]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]).sort((a, b) => a - b); return loc.map(h => String(h).padStart(2, "0") + "h").join(" "); };
-  return `<div class="k3Scroll"><table class="k3T xWatchT"><thead><tr><th>#</th><th>Player</th><th>Squads</th><th>7 days</th><th>Kills gained</th><th>Active hours</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${i + 1}</td><td>${xName(p.u, p.name)} <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}] Lv ${p.lv ?? "—"}</span></td><td class="xSq">${p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "—"}</td><td>${p.g7 == null ? "—" : (p.g7 >= 0 ? "+" : "−") + fmtPow(Math.abs(p.g7))}</td><td>${p.kg == null ? "—" : fmtPow(p.kg)}</td><td>${strip(p.u)} <span class="k3Sub">${peak(p.u)}</span></td></tr>`).join("")}</tbody></table></div>`
+  return `<div class="k3Scroll"><table class="k3T xWatchT"><thead><tr><th>#</th><th>Player</th><th>Squads</th><th>7 days</th><th>Kills gained</th><th>Last active</th><th>Active hours</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${i + 1}</td><td>${xName(p.u, p.name)} <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}] Lv ${p.lv ?? "—"}</span></td><td class="xSq">${p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "—"}</td><td>${p.g7 == null ? "—" : (p.g7 >= 0 ? "+" : "−") + fmtPow(Math.abs(p.g7))}</td><td>${p.kg == null ? "—" : fmtPow(p.kg)}</td><td>${p.la ? kvAgo(p.la) : "—"}</td><td>${strip(p.u)} <span class="k3Sub">${peak(p.u)}</span></td></tr>`).join("")}</tbody></table></div>`
     + `<div class="xTwMore"><span class="k3Sub">Top ${ps.length}</span>${all.length > xWatchN ? `<button type="button" class="ghost" data-xwn="${xWatchN < 30 ? 30 : 60}">Show more</button>` : ""}${xWatchN > 10 ? `<button type="button" class="linkBtn" data-xwn="10">Show fewer</button>` : ""}</div>`;
 }
 /* "who can take whom" popup: the player's stats and every player of the other server with a stronger squad */
 function xTwOpen(uid, opener) {
   const idx = (K3.idx && K3.idx.players) || {}, me = idx[uid], sd = kvSides(); if (!me || !sd) return;
-  const P = (u, p) => ({u, name: p[0], tag: p[1], might: p[2], lv: p[3], best: p[5], g7: p[6], kills: p[7], sqs: p[8] || [], kg: p[9]});
+  const P = (u, p) => ({u, name: p[0], tag: p[1], might: p[2], lv: p[3], best: p[5], g7: p[6], kills: p[7], sqs: p[8] || [], kg: p[9], la: String(p[1] || "").includes(":") ? p[12] || null : null});
   const p = P(uid, me), foe = String(p.tag).includes(":"), mine = foe ? "S" + sd.enemy : "S" + sd.home, other = foe ? "S" + sd.home : "S" + sd.enemy;
   const pool = Object.entries(idx).filter(([, q]) => q[1] && (foe ? !String(q[1]).includes(":") : String(q[1]).startsWith(sd.enemy + ":"))).map(([u, q]) => P(u, q));
   const read = pool.filter(q => q.best != null), stronger = p.best == null ? [] : read.filter(q => q.best > p.best).sort((a, b) => b.best - a.best);
@@ -3247,7 +3252,7 @@ function xTwOpen(uid, opener) {
   document.getElementById("xModal")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div class="xModal" id="xModal"><div class="xMBox" role="dialog" aria-modal="true" aria-labelledby="xMT">
     <div class="xMHead"><h3 id="xMT" class="k3H"><span class="k3Dot" style="background:${kvCol(foe ? 1 : 0)}"></span> <span data-notr>${esc(p.name)}</span> <span class="k3Sub" data-notr>[${tg(p.tag)}] · ${mine}</span></h3><button type="button" class="xMClose" data-xmclose aria-label="Close">✕</button></div>
-    <dl class="phStats">${stat("Might", fmtPow(p.might))}${stat("Sanctuary level", p.lv ?? "—")}${stat("Squads", p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "not read yet")}${stat("Might gained in 7 days", sg(p.g7))}${stat("Kills", p.kills == null ? "—" : fmtPow(p.kills))}${stat("Kills gained", p.kg == null ? "—" : fmtPow(p.kg))}</dl>
+    <dl class="phStats">${p.la ? stat("Last active", kvAgo(p.la)) : ""}${stat("Might", fmtPow(p.might))}${stat("Sanctuary level", p.lv ?? "—")}${stat("Squads", p.sqs.length ? p.sqs.map(fmtPow).join(" · ") : "not read yet")}${stat("Might gained in 7 days", sg(p.g7))}${stat("Kills", p.kills == null ? "—" : fmtPow(p.kills))}${stat("Kills gained", p.kg == null ? "—" : fmtPow(p.kg))}</dl>
     <h4 class="kvColH">${p.best == null ? "No squad reading yet for this player." : `<span><b>${stronger.length}</b> players of <span data-notr>${other}</span> have a stronger squad than ${fmtPow(p.best)}</span>`}</h4>
     ${p.best == null ? "" : stronger.length ? `<ol class="kvTop xMList">${stronger.map((q, i) => `<li><span class="kvRk">${i + 1}</span><b data-notr>${esc(q.name)}</b> <span class="k3Sub" data-notr>[${tg(q.tag)}]</span><span class="kvV">${fmtPow(q.best)}</span></li>`).join("")}</ol>` : `<p class="kvProj">Nobody on <span data-notr>${other}</span> has a stronger squad.</p>`}
     <p class="dhint">Strongest squad compared, among the ${read.length} of ${pool.length} tracked players of <span data-notr>${other}</span> with a squad reading.</p>
@@ -3281,7 +3286,7 @@ document.addEventListener("click", async e => {
   const sd = kvSides(); if (!sd) return;
   const A = kvStats(sd.ours, sd.po), B = kvStats(sd.theirs, sd.pt), pick = x => ({might: x.might, members: x.members, sqMed: sd && x.sqMed, sqMean: x.sqMean, sq15: x.sq15, lv30: x.lv30, top20: x.top20 && Math.round(x.top20), g7: x.g7 && Math.round(x.g7)});
   const date = new Date().toISOString().slice(0, 10);
-  if (!await confirmBox(`Save today's comparison (S${sd.home} against S${sd.enemy}, top ${KV.n}) to the KvK log?`, "Save")) return;
+  if (!await confirmBox(`Save today's comparison (S${sd.home} against S${sd.enemy}, ${kvTopTxt()}) to the KvK log?`, "Save")) return;
   const entries = ((S.kvkLog && S.kvkLog.entries) || []).filter(x => !(x.date === date && x.enemy === sd.enemy));
   entries.push({date, enemy: sd.enemy, n: KV.n, a: pick(A), b: pick(B), result: "", note: "", by: ME_ID || ""});
   try { await write(() => db.doc("meta/kvklog").set({entries})); } catch (x) { return; }
@@ -3298,8 +3303,26 @@ document.addEventListener("change", async e => {
 });
 
 /* KvK page sub-tabs: a summary strip, then one short group of cards at a time */
-const KV_TABS = [["overview", "Overview", ["h2h", "growth", "chart"]], ["squads", "Squads", ["depth", "strong", "levels", "bands"]], ["players", "Players", ["tw", "strongest", "fighters"]], ["alliances", "Alliances", ["match", "windows"]], ["enemy", "Enemy", ["watch"]], ["log", "Log", ["log"]]];
-const KV_WIDE = new Set(["h2h", "tw", "watch", "match", "log", "strongest", "fighters", "growth"]);
+const KV_TABS = [["overview", "Overview", ["h2h", "growth", "chart"]], ["squads", "Squads", ["depth", "strong", "levels", "bands"]], ["players", "Players", ["tw", "strongest", "fighters"]], ["alliances", "Alliances", ["match", "windows"]], ["enemy", "Enemy", ["servers", "watch"]], ["log", "Log", ["log"]]];
+const KV_WIDE = new Set(["h2h", "tw", "watch", "match", "log", "strongest", "fighters", "growth", "servers"]);
+/* both whole servers side by side, then every enemy alliance the tracker follows */
+function xServers(sd) {
+  const t = (K3.srv && K3.srv.table) || [], idx = (K3.idx && K3.idx.players) || {}, now = Date.now() / 1000;
+  const mine = t.filter(a => !a.tag.includes(":")), foes = t.filter(a => a.tag.startsWith(sd.enemy + ":")).sort((a, b) => (b.power || 0) - (a.power || 0));
+  const players = Object.entries(idx).map(([u, p]) => ({u, tag: p[1], might: p[2], lv: p[3], best: p[5], la: p[12]}));
+  const byTag = {}; for (const p of players) if (p.tag) (byTag[p.tag] = byTag[p.tag] || []).push(p);
+  const tot = als => { const ps = als.flatMap(a => byTag[a.tag] || []); return {n: als.length, members: als.reduce((s, a) => s + (a.members || 0), 0), might: als.reduce((s, a) => s + (a.power || 0), 0), lv27: ps.filter(p => (p.lv || 0) >= 27).length, lv: ps.filter(p => p.lv != null), act: als.reduce((s, a) => s + (a.active24 || 0), 0)}; };
+  const A = tot(mine), B = tot(foes), avg = x => x.lv.length ? (x.lv.reduce((s, p) => s + p.lv, 0) / x.lv.length).toFixed(1) : "—";
+  const pc = (a, b) => b ? Math.round(100 * a / b) + "%" : "—";
+  const row = (l, a, b) => `<tr><th scope="row">${l}</th><td>${a}</td><td>${b}</td></tr>`;
+  const head = `<div class="k3Scroll"><table class="k3T"><thead><tr><th></th><th data-notr>S${esc(sd.home)}</th><th data-notr>S${esc(sd.enemy)}</th></tr></thead><tbody>`
+    + row("Alliances followed", A.n, B.n) + row("Players", fmtNum(A.members), fmtNum(B.members)) + row("Total might", fmtPow(A.might), fmtPow(B.might))
+    + row("Average sanctuary level", avg(A), avg(B)) + row("Players at level 27+", fmtNum(A.lv27), fmtNum(B.lv27)) + row("Contributed in 24h", pc(A.act, A.members), pc(B.act, B.members)) + `</tbody></table></div>`;
+  const act24 = tag => { const ps = byTag[tag] || []; const k = ps.filter(p => p.la && now - p.la <= 86400).length; return ps.length ? Math.round(100 * k / ps.length) + "%" : "—"; };
+  const list = `<div class="k3Scroll"><table class="k3T xServT"><thead><tr><th>#</th><th>Alliance</th><th>Members</th><th>Might</th><th>Average might per player</th><th>Players at level 27+</th><th>Squad (median)</th><th>Active in 24h</th><th>Polled</th></tr></thead><tbody>${foes.map((a, i) => { const ps = byTag[a.tag] || [];
+    return `<tr><td>${i + 1}</td><td data-notr><b>${esc(a.tag.split(":")[1])}</b>${a.name ? ` <span class="k3Sub">${esc(a.name)}</span>` : ""}</td><td>${a.members ?? "—"}</td><td>${fmtPow(a.power)}</td><td>${a.members ? fmtPow((a.power || 0) / a.members) : "—"}</td><td>${ps.filter(p => (p.lv || 0) >= 27).length}</td><td>${a.sq_med ? fmtPow(a.sq_med) : "—"}</td><td>${act24(a.tag)}</td><td>${a.every && a.every <= 2 ? (a.every === 1 ? "hourly" : `every ${a.every}h`) : "daily"}</td></tr>`; }).join("")}</tbody></table></div>`;
+  return head + `<p class="dhint">Every alliance the tracker follows on each server. "Active in 24h" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.</p>` + list;
+}
 const kvTabsShown = () => KV_TABS.filter(t => t[0] !== "log" || !DNC_PUBLIC);
 let KV_SUB = (() => { const h = (location.hash.match(/^#kvk\/(\w+)/) || [])[1]; let v = h; if (!v) { try { v = localStorage.getItem("dncKvSub"); } catch (e) { v = null; } } return kvTabsShown().some(t => t[0] === v) ? v : "overview"; })();
 function xKvOutclass(sd) {
@@ -3313,7 +3336,7 @@ function xKvLayout(body, sd) {
   const left = b.live ? "Battle on now" : b.ms > 0 ? (() => { const d = Math.floor(b.ms / 864e5), h = Math.floor(b.ms % 864e5 / 36e5), m = Math.floor(b.ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : `${h}h ${m}m`; })() : "";
   const tile = (l, v, cls = "") => `<div class="kvTile"><span>${l}</span><b class="${cls}">${v}</b></div>`;
   const gapTxt = sm.gap == null ? "—" : (sm.gap >= 0 ? "+" : "−") + Math.abs(sm.gap) + "%";
-  const strip = `<div class="kvSum">${tile(`Might, top ${KV.n}`, gapTxt, sm.gap == null ? "" : sm.gap >= 0 ? "up" : "down")}${tile("Squad 1 at 20M+", sm.s20 ? `<span data-notr>${sm.s20[0]} / ${sm.s20[1]}</span>` : "—", sm.s20 ? (sm.s20[0] >= sm.s20[1] ? "up" : "down") : "")}${tile("Top 100 outclass", oc ? `<span data-notr>${oc[0]} / ${oc[1]}</span>` : "—", oc ? (oc[0] >= oc[1] ? "up" : "down") : "")}${tile("Enemy's quietest hours", sm.quiet ? `<span data-notr>${esc(sm.quiet.split(", ")[0])}</span>` : "—")}</div>`;
+  const strip = `<div class="kvSum">${tile(KV.n >= 99 ? "Might, all alliances" : `Might, top ${KV.n}`, gapTxt, sm.gap == null ? "" : sm.gap >= 0 ? "up" : "down")}${tile("Squad 1 at 20M+", sm.s20 ? `<span data-notr>${sm.s20[0]} / ${sm.s20[1]}</span>` : "—", sm.s20 ? (sm.s20[0] >= sm.s20[1] ? "up" : "down") : "")}${tile("Top 100 outclass", oc ? `<span data-notr>${oc[0]} / ${oc[1]}</span>` : "—", oc ? (oc[0] >= oc[1] ? "up" : "down") : "")}${tile("Enemy's quietest hours", sm.quiet ? `<span data-notr>${esc(sm.quiet.split(", ")[0])}</span>` : "—")}</div>`;
   const per = `<label class="xPer"><span>Period</span> <select data-xrange><option value="7"${K3.range === "7" ? " selected" : ""}>7 days</option><option value="30"${K3.range === "30" ? " selected" : ""}>30 days</option><option value="all"${K3.range === "all" ? " selected" : ""}>All</option></select></label>`;
   const nav = `<nav class="xJump kvTabs" role="tablist" aria-label="Sections">${kvTabsShown().map(([k, l]) => `<button type="button" role="tab" class="xJ" data-kvsub="${k}" aria-selected="${k === KV_SUB}">${l}</button>`).join("")}${left ? `<span class="kvLeft" title="Next battle:">⚔️ <b>${left}</b></span>` : ""}</nav>`;
   const first = body.querySelector(":scope > article.k3Card"); if (!first) return;
@@ -3357,6 +3380,7 @@ document.addEventListener("click", e => {
     if (sd) {
       const ref = [...body.querySelectorAll(":scope > article.k3Card")].find(c => /Top fighters|Meilleurs|أفضل المقاتلين|trodaithe/.test(c.querySelector(".k3H")?.textContent || "")) || null;
       const html = `<article class="k3Card" data-kv="tw"><h3 class="k3H">Who can take whom</h3><p class="dhint">Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.</p><div id="xTwBox">${xTakeWhom(sd)}</div></article>`
+        + `<article class="k3Card" data-kv="servers"><h3 class="k3H">Whole servers</h3><p class="dhint">Both servers in full, then every enemy alliance, strongest first.</p>${xServers(sd)}</article>`
         + `<article class="k3Card" data-kv="watch"><h3 class="k3H">Enemy watchlist</h3><p class="dhint">The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).</p><div id="xWatchBox">${xWatch(sd)}</div></article>`;
       if (ref) ref.insertAdjacentHTML("beforebegin", html); else body.insertAdjacentHTML("beforeend", html);
     }
@@ -3374,7 +3398,7 @@ function renderHomeDash() {
   let kv = kvCountdown();
   const sd = K3.srv && K3.idx ? kvSides() : null;
   if (sd) { const A = kvStats(sd.ours, sd.po), B = kvStats(sd.theirs, sd.pt), gap = A.might - B.might, sg = v => (v >= 0 ? "+" : "−") + fmtPow(Math.abs(v));
-    kv += `<div class="hdLine"><span>Top ${KV.n} against</span> <b data-notr>S${esc(sd.enemy)}</b>: <span>might</span> <b>${sg(gap)}</b> (${Math.round(100 * gap / (B.might || 1))}%), <span>players with a 15M+ squad</span> <b data-notr>${A.sq15} / ${B.sq15}</b></div>`; }
+    kv += `<div class="hdLine"><span>${KV.n >= 99 ? "All alliances against" : `Top ${KV.n} against`}</span> <b data-notr>S${esc(sd.enemy)}</b>: <span>might</span> <b>${sg(gap)}</b> (${Math.round(100 * gap / (B.might || 1))}%), <span>players with a 15M+ squad</span> <b data-notr>${A.sq15} / ${B.sq15}</b></div>`; }
   parts.push(`<a class="hdCard hdKvk" href="#kvk" data-go="kvk">${kv}<span class="hdGo">KvK comparison ›</span></a>`);
   // caravan today
   if (typeof S.players !== "undefined" && S.loaded) {
@@ -4159,7 +4183,20 @@ fr: {
 "Top 100 outclass": "Top 100 surclassants",
 "Enemy's quietest hours": "Heures les plus calmes de l'ennemi",
 "The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Les escouades ennemies les plus fortes : toutes leurs escouades, la croissance de puissance sur 7 jours, les éliminations gagnées et leurs heures d'activité habituelles (votre heure, 7 derniers jours ; plus foncé = plus souvent).",
-"Per alliance": "Par alliance"
+"Per alliance": "Par alliance",
+"Their alliance tags (up to 40)": "Leurs tags d'alliance (40 max.)",
+"The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.": "Le suivi ne peut pas lister les alliances d'un autre serveur : tapez les tags des alliances ennemies du classement en jeu, autant que vous en connaissez, jusqu'à 40. Il les classe par puissance et suit de près les 10 plus fortes.",
+"all alliances": "toutes les alliances",
+"Might, all alliances": "Puissance, toutes les alliances",
+"All alliances against": "Toutes les alliances contre",
+"Last active": "Dernière activité",
+"Whole servers": "Serveurs entiers",
+"Both servers in full, then every enemy alliance, strongest first.": "Les deux serveurs en entier, puis chaque alliance ennemie, la plus forte d'abord.",
+"Alliances followed": "Alliances suivies",
+"Average sanctuary level": "Niveau de sanctuaire moyen",
+"Active in 24h": "Actifs en 24 h",
+"daily": "quotidien",
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Chaque alliance suivie par le tracker sur chaque serveur. « Actifs en 24 h » compte les joueurs ennemis ayant une activité détectée (contributions, points d'activité, éliminations ou puissance) ces dernières 24 heures."
 },
 ar: {
 "DNC management": "إدارة DNC",
@@ -4828,7 +4865,20 @@ ar: {
 "Top 100 outclass": "يتفوقون في أفضل 100",
 "Enemy's quietest hours": "أهدأ ساعات العدو",
 "The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "أقوى فرق العدو: جميع فرقهم، ونمو القوة خلال 7 أيام، والقتلى المكتسبة، ومتى يُرون نشطين عادةً (بتوقيتك، آخر 7 أيام؛ الأغمق يعني أكثر).",
-"Per alliance": "حسب التحالف"
+"Per alliance": "حسب التحالف",
+"Their alliance tags (up to 40)": "رموز تحالفاتهم (حتى 40)",
+"The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.": "لا يستطيع المتتبع سرد تحالفات خادم آخر، لذا اكتب رموز تحالفات العدو من التصنيف داخل اللعبة، بقدر ما تعرف حتى 40. سيرتبها حسب القوة ويتابع أقوى 10 عن قرب.",
+"all alliances": "كل التحالفات",
+"Might, all alliances": "القوة، كل التحالفات",
+"All alliances against": "كل التحالفات ضد",
+"Last active": "آخر نشاط",
+"Whole servers": "الخوادم كاملة",
+"Both servers in full, then every enemy alliance, strongest first.": "الخادمان كاملين، ثم كل تحالف للعدو، الأقوى أولًا.",
+"Alliances followed": "التحالفات المتتبَّعة",
+"Average sanctuary level": "متوسط مستوى الملاذ",
+"Active in 24h": "نشطون خلال 24 ساعة",
+"daily": "يوميًا",
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "كل تحالف يتتبعه المتتبع في كل خادم. «نشطون خلال 24 ساعة» يعدّ لاعبي العدو الذين رُصد لهم أي نشاط (مساهمات، نقاط نشاط، قتلى أو قوة) في آخر 24 ساعة."
 },
 ga: {
 "DNC management": "Bainistíocht DNC",
@@ -5497,7 +5547,20 @@ ga: {
 "Top 100 outclass": "Barr 100 níos fearr",
 "Enemy's quietest hours": "Uaireanta is ciúine an namhad",
 "The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Na scuadanna is láidre ag an namhaid: a scuadanna go léir, fás nirt 7 lá, maruithe a gnóthaíodh, agus cathain a fheictear gníomhach iad de ghnáth (d'am féin, 7 lá anuas; níos dorcha = níos minice).",
-"Per alliance": "De réir comhghuaillíochta"
+"Per alliance": "De réir comhghuaillíochta",
+"Their alliance tags (up to 40)": "Clibeanna a gcomhghuaillíochtaí (suas le 40)",
+"The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.": "Ní féidir leis an rianaire comhghuaillíochtaí freastalaí eile a liostú, mar sin clóscríobh clibeanna chomhghuaillíochtaí an namhad ón rangú sa chluiche, an méid atá ar eolas agat suas le 40. Rangaíonn sé de réir nirt iad agus leanann sé an 10 is láidre go dlúth.",
+"all alliances": "gach comhghuaillíocht",
+"Might, all alliances": "Neart, gach comhghuaillíocht",
+"All alliances against": "Gach comhghuaillíocht in aghaidh",
+"Last active": "Gníomhach go deireanach",
+"Whole servers": "Freastalaithe iomlána",
+"Both servers in full, then every enemy alliance, strongest first.": "An dá fhreastalaí ina n-iomláine, ansin gach comhghuaillíocht namhad, an ceann is láidre ar dtús.",
+"Alliances followed": "Comhghuaillíochtaí rianaithe",
+"Average sanctuary level": "Meánleibhéal tearmainn",
+"Active in 24h": "Gníomhach i 24 u",
+"daily": "laethúil",
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Gach comhghuaillíocht a rianaíonn an rianaire ar gach freastalaí. Áiríonn \"Gníomhach i 24 u\" imreoirí an namhad a raibh gníomhaíocht ar bith acu (síntiúis, pointí gníomhaíochta, maruithe nó neart) le 24 uair anuas."
 },
 es: {
 "DNC management": "Gestión DNC",
@@ -6166,7 +6229,20 @@ es: {
 "Top 100 outclass": "Top 100 superiores",
 "Enemy's quietest hours": "Horas más tranquilas del enemigo",
 "The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Las escuadras más fuertes del enemigo: todas sus escuadras, crecimiento de poder en 7 días, bajas ganadas y cuándo suelen estar activos (tu hora, últimos 7 días; más oscuro = más a menudo).",
-"Per alliance": "Por alianza"
+"Per alliance": "Por alianza",
+"Their alliance tags (up to 40)": "Sus etiquetas de alianza (hasta 40)",
+"The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.": "El rastreador no puede listar las alianzas de otro servidor, así que escribe las etiquetas de las alianzas del enemigo del ranking del juego, todas las que conozcas hasta 40. Las ordena por poder y sigue de cerca a las 10 más fuertes.",
+"all alliances": "todas las alianzas",
+"Might, all alliances": "Poder, todas las alianzas",
+"All alliances against": "Todas las alianzas contra",
+"Last active": "Última actividad",
+"Whole servers": "Servidores completos",
+"Both servers in full, then every enemy alliance, strongest first.": "Los dos servidores completos y luego cada alianza enemiga, de la más fuerte a la más débil.",
+"Alliances followed": "Alianzas seguidas",
+"Average sanctuary level": "Nivel medio de santuario",
+"Active in 24h": "Activos en 24 h",
+"daily": "diario",
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Cada alianza que sigue el rastreador en cada servidor. «Activos en 24 h» cuenta a los jugadores enemigos con alguna actividad detectada (contribuciones, puntos de actividad, bajas o poder) en las últimas 24 horas."
 },
 ru: {
 "DNC management": "Управление DNC",
@@ -6835,7 +6911,20 @@ ru: {
 "Top 100 outclass": "Превосходят в топ 100",
 "Enemy's quietest hours": "Самые тихие часы врага",
 "The enemy's strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).": "Сильнейшие отряды врага: все их отряды, рост мощи за 7 дней, убийства и когда они обычно активны (ваше время, последние 7 дней; темнее — чаще).",
-"Per alliance": "По альянсам"
+"Per alliance": "По альянсам",
+"Their alliance tags (up to 40)": "Их теги альянсов (до 40)",
+"The tracker can't list another server's alliances, so type the tags of the enemy's alliances from the in-game ranking, as many as you know up to 40. It ranks them by might and follows the 10 strongest closely.": "Трекер не может показать альянсы другого сервера, поэтому введите теги альянсов врага из игрового рейтинга, сколько знаете, до 40. Он ранжирует их по мощи и внимательно следит за 10 сильнейшими.",
+"all alliances": "все альянсы",
+"Might, all alliances": "Мощь, все альянсы",
+"All alliances against": "Все альянсы против",
+"Last active": "Последняя активность",
+"Whole servers": "Серверы целиком",
+"Both servers in full, then every enemy alliance, strongest first.": "Оба сервера целиком, затем каждый альянс врага, сначала сильнейшие.",
+"Alliances followed": "Отслеживаемые альянсы",
+"Average sanctuary level": "Средний уровень святилища",
+"Active in 24h": "Активны за 24 ч",
+"daily": "раз в день",
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Каждый альянс, который трекер отслеживает на каждом сервере. «Активны за 24 ч» — игроки врага с любой замеченной активностью (вклад, очки активности, убийства или мощь) за последние 24 часа."
 }
 };
 /* wording with numbers or names in it */
@@ -6896,6 +6985,9 @@ const I18N_RXN = [
   [/^Top (\d+) of each side$/, {fr: "Top $1 de chaque camp", ar: "أفضل $1 لكل جانب", ga: "An $1 is fearr ar gach taobh", es: "Top $1 de cada lado", ru: "Топ $1 каждой стороны"}],
   [/^Might, top (\d+)$/, {fr: "Puissance, top $1", ar: "القوة، أفضل $1", ga: "Neart, barr $1", es: "Poder, top $1", ru: "Мощь, топ $1"}],
   [/^Top (\d+)$/, {fr: "Top $1", ar: "أفضل $1", ga: "Barr $1", es: "Top $1", ru: "Топ $1"}],
+  [/^(\d+) min ago$/, {fr: "il y a $1 min", ar: "قبل $1 د", ga: "$1 nóim ó shin", es: "hace $1 min", ru: "$1 мин назад"}],
+  [/^(\d+) h ago$/, {fr: "il y a $1 h", ar: "قبل $1 س", ga: "$1 u ó shin", es: "hace $1 h", ru: "$1 ч назад"}],
+  [/^(\d+) d ago$/, {fr: "il y a $1 j", ar: "قبل $1 ي", ga: "$1 l ó shin", es: "hace $1 d", ru: "$1 д назад"}],
   [/^(\d+d \d+h|\d+h \d+m)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^(in \d+[dhm](?: \d+[hm])?)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^No one has signed up for (.+) duties yet$/, {fr: "Personne ne s'est encore inscrit aux tâches de $1", ar: "لم يسجل أحد بعد في مهام $1", ga: "Níl aon duine cláraithe do dhualgais $1 fós", es: "Nadie se ha apuntado aún a las tareas de $1", ru: "Никто ещё не записался на задачи «$1»"}],

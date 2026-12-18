@@ -38,7 +38,7 @@ This was checked by simulating three days of hourly runs against a fake API with
 | KvK enemy followed closely | 10 strongest, every 2 h | **10 strongest, hourly** |
 | Rest of 355 and the other enemy tags | once a day | once a day |
 
-Simulated days with 3 keys, our top 20 (~1,775 players) and a 30-tag KvK enemy list (10 followed closely):
+Simulated days with 3 keys, our top 20 (~1,775 players) and a 30-tag KvK enemy list (now up to 40) (10 followed closely):
 
 | Per day | Requests |
 |---|---:|
@@ -51,7 +51,7 @@ Simulated days with 3 keys, our top 20 (~1,775 players) and a 30-tag KvK enemy l
 
 The rolling pool (our top 20 + the enemy top 10, about 2,600 players without DNC) is read about **every 2 days**. Outside KvK (no enemy set) it's **every day** for the whole top 20. During KvK, `rolling_only` can put all squads on the enemy's alliances plus our top 10, so they're read daily.
 
-**The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 30 of the enemy's tags on the DNC page. Every one is read once a day and ranked by might, and the 10 strongest are followed closely. Nobody needs to work out the top 10.
+**The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 40 of the enemy's tags on the DNC page. Every one is read once a day and ranked by might, and the 10 strongest are followed closely. Nobody needs to work out the top 10.
 
 Each player is read at most once a day. **KvK priority:** each side's 150 strongest players by might (`squads.daily_top_per_side`) are read first every day, so the top of both sides is always fresh and comparable. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`). Every squad lookup also returns the player's might history, which gives their 7-day might growth at no extra cost.
 
@@ -78,7 +78,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
 | `tiers.B.count` | each alliance moved from C to B: **+11** a day |
 | `tiers.*.every_hours` | a number, or a list by number of keys `[1 key, 2 keys, 3+ keys]`; e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
-| `tiers.K.max`, `tiers.K.max_tags` | how many KvK enemy alliances are followed closely (10), and how many tags are accepted (30) |
+| `tiers.K.max`, `tiers.K.max_tags` | how many KvK enemy alliances are followed closely (10), and how many tags are accepted (40) |
 | `squads.rolling_tiers` | whose squads the rolling refresh reads: `["A","B","K"]`; add `"C"` for the whole server (about 1,400 more players) |
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
@@ -114,16 +114,18 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
   | `dnc.json` | DNC players in the page's own format |
   | `opp_ad.json`, `opp_elixirA.json`, `opp_elixirB.json` | opponents in the same format |
   | `server.json` | per-alliance daily series, the current table, activity by hour, recent joins and leaves |
-  | `players.json` | search index: name, alliance, might, level, squad 1, strongest squad, 7-day might gain, kills, all squads, kills gained and strongest-squad change over up to 7 days, 7-day activity |
+  | `players.json` | search index: name, alliance, might, level, squad 1, strongest squad, 7-day might gain, kills, all squads, kills gained and strongest-squad change over up to 7 days, 7-day activity, and for enemy players only the time of their last detected activity |
   | `hist/00.json` … `hist/15.json` | every player's daily history, split by player id |
 
 ## Imported history
 `data/daily/2026-12-16.json.gz` and `data/import/changes-2026-12-16.csv` come from the server-355-intel export of 17 Dec. The 16 Dec might is computed as might on 17 Dec minus its 24-hour change, with levels and alliances as of 17 Dec, so the charts start on 16 Dec.
 
+`data/import/last-active-360-2026-12-18.json` comes from the "Server comparison - Players" sheet of 18 Dec (server 360, 2,388 players in 35 alliances). It gives each enemy player's last detected activity until the tracker's own hourly readings take over. The same sheet showed 20 enemy alliances the tracker didn't follow yet, AFP (3.1B, 7th strongest) among them; they were added to the KvK list.
+
 ## Opponents and KvK enemy
 `config/opponents.json` is written each morning by the DNC page's sync, from the page's Opponents tab:
 - `ad`, `elixirA`, `elixirB`: `{server, tag}`, fetched once a day with squads.
-- `kvk`: `{server, tags: [...]}`, up to 30 tags. All are read once a day; the 10 strongest by might are polled every hour (every 2 hours with 1 key) and their players join the rolling squad refresh. They appear on the Server monitoring page as `SERVER:TAG`.
+- `kvk`: `{server, tags: [...]}`, up to 40 tags. All are read once a day; the 10 strongest by might are polled every hour (every 2 hours with 1 key) and their players join the rolling squad refresh. They appear on the Server monitoring page as `SERVER:TAG`.
 
 The tracker can't list another server's alliances (its map endpoints are Pro-only), so editors type the enemy's tags on the page. It can also be edited here by hand.
 
