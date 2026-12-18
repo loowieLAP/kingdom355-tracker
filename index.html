@@ -639,6 +639,7 @@ table.k3T{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .kvCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 20px}.kvColH{margin:0 0 4px;display:flex;align-items:center;gap:6px;font:700 15px system-ui,sans-serif}
 .kvTop{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .kvTop li{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 0;border-bottom:1px solid #0000000f;min-width:0}
+.xTwMore{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .kvRk{width:22px;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right}.kvV{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:700}
 
 .kvBattle{display:flex;gap:10px;align-items:center;padding:10px 14px;margin:0 0 12px;border-radius:12px;background:linear-gradient(90deg,#3b1d12,#6b2a14);color:#fff;font-size:15px}
@@ -3180,17 +3181,28 @@ function xLinkNames(root, tag) {
 }
 
 /* ---------- who can take whom, enemy watchlist (KvK page) ---------- */
+const X_TW_STEPS = [15, 30, 50, 100];
+let xTwN = (() => { try { const n = Number(localStorage.getItem("dncTwN")); return X_TW_STEPS.includes(n) ? n : 15; } catch (e) { return 15; } })();
 function xTakeWhom(sd) {
   const tops = ps => ps.filter(p => p.best != null).sort((a, b) => b.best - a.best);
   const A = tops(sd.po), B = tops(sd.pt), A100 = A.slice(0, 100), B100 = B.slice(0, 100);
   if (A.length < 10 || B.length < 10) return `<p class="empty">Not enough squad readings yet on one side.</p>`;
   const beats = (p, other) => other.filter(q => q.best < p.best).length;
-  const col = (list, other, k, side) => `<div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(k)}"></span><span data-notr>${side}</span></h4><ol class="kvTop">${list.slice(0, 15).map((p, i) => { const b = beats(p, other), pc = Math.round(100 * b / other.length);
+  const col = (list, other, k, side) => `<div class="kvCol"><h4 class="kvColH"><span class="k3Sw" style="background:${kvCol(k)}"></span><span data-notr>${side}</span></h4><ol class="kvTop">${list.slice(0, xTwN).map((p, i) => { const b = beats(p, other), pc = Math.round(100 * b / other.length);
     return `<li><span class="kvRk">${i + 1}</span><button type="button" class="xPl xTw" data-xtw="${esc(p.u)}" data-notr>${esc(p.name)}</button> <span class="k3Sub" data-notr>[${esc(k3L(p.tag).split(" · ")[0])}]</span><span class="kvV">${fmtPow(p.best)} <span class="xBeat ${pc >= 80 ? "hi" : pc >= 50 ? "mid" : "lo"}">${pc}%</span></span></li>`; }).join("")}</ol></div>`;
   const strongA = A100.filter(p => beats(p, B100) >= 0.8 * B100.length).length, strongB = B100.filter(p => beats(p, A100) >= 0.8 * A100.length).length;
   return `<p class="kvProj"><b>${strongA}</b> <span>of our top 100 outclass 80% of their top 100</span> · <b>${strongB}</b> <span>of theirs outclass 80% of ours</span></p>`
-    + `<div class="kvCols">${col(A, B100, 0, "S" + sd.home)}${col(B, A100, 1, "S" + sd.enemy)}</div>`;
+    + `<div class="kvCols">${col(A, B100, 0, "S" + sd.home)}${col(B, A100, 1, "S" + sd.enemy)}</div>`
+    + `<div class="xTwMore"><span class="k3Sub">Top ${Math.min(xTwN, Math.max(A.length, B.length))} of each side</span>${xTwN < 100 && Math.max(A.length, B.length) > xTwN ? `<button type="button" class="ghost" data-xtwn="${X_TW_STEPS[X_TW_STEPS.indexOf(xTwN) + 1]}">Show more</button>` : ""}${xTwN > 15 ? `<button type="button" class="linkBtn" data-xtwn="15">Show fewer</button>` : ""}</div>`;
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-xtwn]"); if (!b) return;
+  const box = document.getElementById("xTwBox"), sd = kvSides(); if (!box || !sd) return;
+  const top = box.getBoundingClientRect().top, less = Number(b.dataset.xtwn) < xTwN;
+  xTwN = Number(b.dataset.xtwn); try { localStorage.setItem("dncTwN", String(xTwN)); } catch (x) { /* private mode */ }
+  box.innerHTML = xTakeWhom(sd);
+  if (less) { const t = box.getBoundingClientRect().top; if (t < 0 || t !== top) box.scrollIntoView({block: "start"}); }
+});
 function xWatch(sd) {
   const w = (K3.srv && K3.srv.watch) || {}, off = Math.round(-new Date().getTimezoneOffset() / 60);
   const ps = sd.pt.filter(p => p.might != null).sort((a, b) => (b.best || 0) - (a.best || 0) || b.might - a.might).slice(0, 30);
@@ -3269,7 +3281,7 @@ document.addEventListener("change", async e => {
     const sd = kvSides();
     if (sd) {
       const ref = [...body.querySelectorAll(":scope > article.k3Card")].find(c => /Top fighters|Meilleurs|أفضل المقاتلين|trodaithe/.test(c.querySelector(".k3H")?.textContent || "")) || null;
-      const html = `<article class="k3Card"><h3 class="k3H">Who can take whom</h3><p class="dhint">Each side's 15 strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger.</p>${xTakeWhom(sd)}</article>`
+      const html = `<article class="k3Card"><h3 class="k3H">Who can take whom</h3><p class="dhint">Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.</p><div id="xTwBox">${xTakeWhom(sd)}</div></article>`
         + `<article class="k3Card"><h3 class="k3H">Enemy watchlist</h3><p class="dhint">The enemy's 30 strongest squads: all their squads, 7-day might growth, kills gained, and when they're usually seen active (your time, last 7 days; darker means more often).</p>${xWatch(sd)}</article>`;
       if (ref) ref.insertAdjacentHTML("beforebegin", html); else body.insertAdjacentHTML("beforeend", html);
     }
@@ -4060,7 +4072,10 @@ fr: {
 ". It refreshes every hour from the shared server tracker.": ". Actualisé toutes les heures depuis le tracker partagé du serveur.",
 "Now in": "Maintenant chez",
 "kingdom355-tracker on GitHub": "kingdom355-tracker sur GitHub",
-"e.g. Abc": "ex. Abc"
+"e.g. Abc": "ex. Abc",
+"Show more": "Afficher plus",
+"Show fewer": "Afficher moins",
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Les escouades les plus fortes de chaque camp, avec la part du top 100 adverse qu'elles surpassent. Vert : plus fortes que 80 % ou plus. Touchez un nom pour voir qui est plus fort sur l'autre serveur ; Afficher plus descend jusqu'au top 100."
 },
 ar: {
 "DNC management": "إدارة DNC",
@@ -4718,7 +4733,10 @@ ar: {
 ". It refreshes every hour from the shared server tracker.": ". تُحدَّث كل ساعة من متتبع الخادم المشترك.",
 "Now in": "الآن في",
 "kingdom355-tracker on GitHub": "kingdom355-tracker على GitHub",
-"e.g. Abc": "مثلًا Abc"
+"e.g. Abc": "مثلًا Abc",
+"Show more": "عرض المزيد",
+"Show fewer": "عرض أقل",
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "أقوى فرق كل جانب، مع نسبة أفضل 100 لدى الجانب الآخر التي تتفوق عليها. الأخضر: أقوى من 80% أو أكثر. اضغط على اسم لترى من هو أقوى في الخادم الآخر؛ عرض المزيد يصل حتى أفضل 100."
 },
 ga: {
 "DNC management": "Bainistíocht DNC",
@@ -5376,7 +5394,10 @@ ga: {
 ". It refreshes every hour from the shared server tracker.": ". Athnuaitear é gach uair ón rianaire comhroinnte.",
 "Now in": "Anois i",
 "kingdom355-tracker on GitHub": "kingdom355-tracker ar GitHub",
-"e.g. Abc": "m.sh. Abc"
+"e.g. Abc": "m.sh. Abc",
+"Show more": "Taispeáin tuilleadh",
+"Show fewer": "Taispeáin níos lú",
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Na scuadanna is láidre ar gach taobh, leis an gcion de 100 is fearr an taoibh eile a sháraíonn siad. Glas: níos láidre ná 80% nó níos mó. Tapáil ainm le feiceáil cé atá níos láidre ar an bhfreastalaí eile; téann Taispeáin tuilleadh síos go dtí an 100 is fearr."
 },
 es: {
 "DNC management": "Gestión DNC",
@@ -6034,7 +6055,10 @@ es: {
 ". It refreshes every hour from the shared server tracker.": ". Se actualiza cada hora desde el rastreador compartido del servidor.",
 "Now in": "Ahora en",
 "kingdom355-tracker on GitHub": "kingdom355-tracker en GitHub",
-"e.g. Abc": "p. ej. Abc"
+"e.g. Abc": "p. ej. Abc",
+"Show more": "Mostrar más",
+"Show fewer": "Mostrar menos",
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Las escuadras más fuertes de cada lado, con la proporción del top 100 del otro lado que superan. Verde: más fuertes que el 80 % o más. Toca un nombre para ver quién es más fuerte en el otro servidor; Mostrar más llega hasta el top 100."
 },
 ru: {
 "DNC management": "Управление DNC",
@@ -6692,7 +6716,10 @@ ru: {
 ". It refreshes every hour from the shared server tracker.": ". Обновляется каждый час из общего трекера сервера.",
 "Now in": "Сейчас в",
 "kingdom355-tracker on GitHub": "kingdom355-tracker на GitHub",
-"e.g. Abc": "например, Abc"
+"e.g. Abc": "например, Abc",
+"Show more": "Показать больше",
+"Show fewer": "Показать меньше",
+"Each side's strongest squads, with the share of the other side's top 100 they're stronger than. Green: stronger than 80% or more. Tap a name to see who on the other server is stronger; Show more goes down to the top 100.": "Сильнейшие отряды каждой стороны и доля топ 100 другой стороны, которую они превосходят. Зелёный: сильнее 80 % и более. Нажмите на имя, чтобы увидеть, кто сильнее на другом сервере; «Показать больше» — до топ 100."
 }
 };
 /* wording with numbers or names in it */
@@ -6750,6 +6777,7 @@ const I18N_RXN = [
   [/^(Today|Tomorrow), (.+) · (in .+)$/, {fr: "%1, $2 · ~3", ar: "%1، $2 · ~3", ga: "%1, $2 · ~3", es: "%1, $2 · ~3", ru: "%1, $2 · ~3"}],
   [/^(.+), (.+) · (in \d.+)$/, {fr: "$1, $2 · ~3", ar: "$1، $2 · ~3", ga: "$1, $2 · ~3", es: "$1, $2 · ~3", ru: "$1, $2 · ~3"}],
   [/^(.+), (.+) · starting now$/, {fr: "%1, $2 · ça commence", ar: "%1، $2 · يبدأ الآن", ga: "%1, $2 · ag tosú anois", es: "%1, $2 · empieza ya", ru: "%1, $2 · начинается"}],
+  [/^Top (\d+) of each side$/, {fr: "Top $1 de chaque camp", ar: "أفضل $1 لكل جانب", ga: "An $1 is fearr ar gach taobh", es: "Top $1 de cada lado", ru: "Топ $1 каждой стороны"}],
   [/^(\d+d \d+h|\d+h \d+m)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^(in \d+[dhm](?: \d+[hm])?)$/, {fr: "~1", ar: "~1", ga: "~1", es: "~1", ru: "~1"}],
   [/^No one has signed up for (.+) duties yet$/, {fr: "Personne ne s'est encore inscrit aux tâches de $1", ar: "لم يسجل أحد بعد في مهام $1", ga: "Níl aon duine cláraithe do dhualgais $1 fós", es: "Nadie se ha apuntado aún a las tareas de $1", ru: "Никто ещё не записался на задачи «$1»"}],
