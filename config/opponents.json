@@ -1,7 +1,28 @@
 {
-  "_comment": "Written each morning by the DNC page's sync from its Opponents tab. Keys: ad, elixirA, elixirB, each {server, tag}.",
+  "_comment": "Written each morning by the DNC page's sync from its Opponents tab. Keys: ad, elixirA, elixirB, each {server, tag}; kvk {server, tags}.",
   "ad": {
     "server": "357",
     "tag": "DFU"
+  },
+  "kvk": {
+    "server": "360",
+    "tags": [
+      "StCo",
+      "BOZ",
+      "Nex",
+      "XXXX",
+      "HMN",
+      "NOVA",
+      "AxG",
+      "nak0",
+      "TUR",
+      "WIN",
+      "SHDO",
+      "knm",
+      "6nxS",
+      "8AK",
+      "Japo",
+      "JNP"
+    ]
   }
 }
