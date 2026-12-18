@@ -5,7 +5,7 @@ on:
     - cron: "7 * * * *"      # every hour at :07 UTC; tiers, the daily pass and the rolling squad refresh are decided in scripts/tracker.py
   push:                     # a change to the site, the script or the settings (e.g. the morning sync's opponents) rebuilds at once
     branches: [main]
-    paths: ["index.html", "site.webmanifest", "assets/**", "scripts/**", "config/**", "data/import/**", ".github/workflows/**"]
+    paths: ["index.html", "site.webmanifest", "sw.js", "assets/**", "scripts/**", "config/**", "data/import/**", ".github/workflows/**"]
   workflow_dispatch:
     inputs:
       daily:
@@ -73,9 +73,10 @@ jobs:
       - name: Build the dnc355 site
         run: |
           mkdir -p site
-          cp index.html site.webmanifest site/
+          cp index.html site.webmanifest sw.js site/
           cp -r assets site/
           mkdir -p site/k355 && cp -r latest/. site/k355/
+          rm -f site/k355/opp_*.json   # Alliance Duel / Elixir opponents stay off the public site
           cp latest/dnc.json site/tracker.json 2>/dev/null || true
           # the DNC page's own data (caravan, notices, calendar, Elixir, opponents), sent hourly by its refresh to the pagedata branch
           git fetch -q --depth 1 origin pagedata && git show FETCH_HEAD:data.json > site/data.json || echo "No page data yet"
