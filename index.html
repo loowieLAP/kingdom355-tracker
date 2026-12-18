@@ -646,8 +646,11 @@ table.k3T{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .kvTile b{font:800 18px/1.15 system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
 .kvTile b.up{color:#1f8a4c}.kvTile b.down{color:#c0392b}
 :root:is([data-ui=dark],[data-ui=halloween]) .kvTile b.up{color:#5fd08f}:root:is([data-ui=dark],[data-ui=halloween]) .kvTile b.down{color:#ff8a7a}
-.kvTabs .xJ{border:0;cursor:pointer}
-.kvTabs .xJ[aria-selected=true]{background:var(--blue2,#2c84db);color:#fff}
+.kvTabs .xJ{appearance:none;border:0!important;cursor:pointer;margin:0;min-height:32px;padding:0 14px;border-radius:999px!important;font:600 13px/1 system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;box-shadow:none!important;transform:none!important;background:#ffffffb3!important;color:var(--ink)!important}
+.kvTabs .xJ:hover{background:#fff!important}
+:root:is([data-ui=dark],[data-ui=halloween]) .kvTabs .xJ{background:#ffffff1f!important;color:#e8eef7!important}
+:root:is([data-ui=dark],[data-ui=halloween]) .kvTabs .xJ:hover{background:#ffffff33!important}
+.kvTabs .xJ[aria-selected=true]{background:#2c84db!important;color:#fff!important}
 .kvLeft{flex:0 0 auto;margin-inline-start:auto;padding:0 8px;font:600 13px system-ui,sans-serif;color:var(--ink);white-space:nowrap}
 .kvGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .kvGrid>article.k3Card{margin:0}
