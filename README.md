@@ -53,7 +53,7 @@ The rolling pool (our top 20 + the enemy top 10, about 2,600 players without DNC
 
 **The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 30 of the enemy's tags on the DNC page. Every one is read once a day and ranked by might, and the 10 strongest are followed closely. Nobody needs to work out the top 10.
 
-Each player is read at most once a day. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`).
+Each player is read at most once a day. **KvK priority:** each side's 150 strongest players by might (`squads.daily_top_per_side`) are read first every day, so the top of both sides is always fresh and comparable. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`). Every squad lookup also returns the player's might history, which gives their 7-day might growth at no extra cost.
 
 Without a KvK enemy set, that rest of the server gets its squads read too, rotating over a few days.
 
@@ -114,7 +114,7 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
   | `dnc.json` | DNC players in the page's own format |
   | `opp_ad.json`, `opp_elixirA.json`, `opp_elixirB.json` | opponents in the same format |
   | `server.json` | per-alliance daily series, the current table, activity by hour, recent joins and leaves |
-  | `players.json` | search index |
+  | `players.json` | search index: name, alliance, might, level, squad 1, strongest squad, 7-day might gain, kills, all squads, kills gained over up to 7 days |
   | `hist/00.json` … `hist/15.json` | every player's daily history, split by player id |
 
 ## Imported history

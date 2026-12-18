@@ -62,7 +62,9 @@
     ],
     "_rolling_tiers": "Players in these tiers get rolling squad lookups (C = the rest of our server, off by default).",
     "spill_over": true,
-    "_spill_over": "Once every player in rolling_tiers has been read today, spare lookups go to the rest of the tracked alliances."
+    "_spill_over": "Once every player in rolling_tiers has been read today, spare lookups go to the rest of the tracked alliances.",
+    "daily_top_per_side": 150,
+    "_daily_top_per_side": "KvK priority: each side's strongest players by might (ours in the close tiers, the KvK enemy's) get a squad reading every day, before the rotation."
   },
   "daily_limit": 1000,
   "keys": [

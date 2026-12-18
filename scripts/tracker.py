@@ -247,7 +247,7 @@ def hourly(keys, tmap):
         members = a.get("members") or []
         prev_at = (allis.get(tag) or {}).get("at")
         allis[tag] = {"name": a.get("name"), "power": a.get("power"), "members": len(members), "at": NOW_TS, "rank": (a.get("rank") or {}).get("rank"), "tier": tier, "every": EVERY[tier], "server": srv}
-        now_uids, contrib = set(), 0
+        now_uids, contrib, other = set(), 0, 0
         for m in members:
             uid = str(m.get("uid") or m.get("player_id")); now_uids.add(uid)
             row = member_row(m, tag)
@@ -262,14 +262,14 @@ def hourly(keys, tmap):
                 if up("honor") or up("tech"):
                     h["c"].append(NOW_TS); contrib += 1
                 elif up("act") or (row["kills"] or 0) > (prev.get("kills") or 0) or (row["power"] or 0) != (prev.get("power") or 0):
-                    h["o"].append(NOW_TS)
+                    h["o"].append(NOW_TS); other += 1
             h["seen"].append(NOW_TS); h["p"].append([NOW_TS, row["power"]])
             roster[uid] = {**(prev or {}), **row}
         for uid, r in list(roster.items()):
             if r.get("tag") == tag and uid not in now_uids:
                 changes.append([NOW_TS, tag, "Left", r["name"], r.get("power")]); r["tag"] = ""
         if asamp.get(tag) or members:
-            asamp.setdefault(tag, []).append([NOW_TS, contrib, len(members), round((NOW_TS - prev_at) / H) if prev_at else 0])
+            asamp.setdefault(tag, []).append([NOW_TS, contrib, len(members), round((NOW_TS - prev_at) / H) if prev_at else 0, contrib + other])
         time.sleep(SLEEP)
     for h in hist.values():
         h["p"] = [x for x in h["p"] if NOW_TS - x[0] <= 26 * H]
@@ -303,7 +303,7 @@ def home_daily(keys):
             break
         except Exception as e:
             print(f"  player {uid}: {e}"); continue
-        if sq: squads[uid] = {"sq": sq, "at": NOW_TS}
+        if sq: squads[uid] = {"sq": sq, "at": NOW_TS, "g7": (r["power"] - base["power"]) if base and r.get("power") is not None else None}
         home[uid] = {"gain7": (r["power"] - base["power"]) if base and r.get("power") is not None else None, "at": NOW_TS}
         done += 1; time.sleep(SLEEP)
     save("squads.json", squads); save("home.json", home)
@@ -372,18 +372,27 @@ def rolling(keys, budget, tmap):
     fresh = lambda u: (squads.get(u) or {}).get("at", 0) // D == day
     order = lambda x: ((squads.get(x[0]) or {}).get("at", 0) // D, -(x[1].get("power") or 0))  # oldest reading first, strongest on ties
     cand = sorted([(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and (not only or r["tag"] in only) and not fresh(u)], key=order)
+    # KvK priority: each side's strongest players by might are read every day, before the rotation
+    topn = int(SQ.get("daily_top_per_side", 150))
+    if topn:
+        prio = set()
+        for side in (lambda t: ":" not in t, lambda t: ":" in t):
+            ps = sorted([(u, r) for u, r in roster.items() if r.get("tag") and side(r["tag"]) and r["tag"] in only], key=lambda x: -(x[1].get("power") or 0))[:topn]
+            prio.update(u for u, _ in ps)
+        cand.sort(key=lambda x: (0 if x[0] in prio else 1,) + order(x))
     if len(cand) < budget and not SQ.get("rolling_only") and SQ.get("spill_over", True):
         # everyone in the main tiers is read today: spend the rest on the other tracked alliances
         cand += sorted([(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and r["tag"] not in only and not fresh(u)], key=order)
     done = 0
     for uid, r in cand[:budget]:
         try:
-            sq, _ = lookup(keys, uid, "rolling squads")
+            sq, _base = lookup(keys, uid, "rolling squads")
         except QuotaOut:
             break
         except Exception as e:
             print(f"  player {uid}: {e}"); continue
-        squads[uid] = {"sq": sq, "at": NOW_TS} if sq else {**(squads.get(uid) or {"sq": []}), "at": NOW_TS}
+        g7 = (r["power"] - _base["power"]) if _base and r.get("power") is not None else None
+        squads[uid] = {"sq": sq, "at": NOW_TS, "g7": g7} if sq else {**(squads.get(uid) or {"sq": []}), "at": NOW_TS, "g7": g7}
         done += 1; time.sleep(SLEEP)
     save("squads.json", squads)
     return done, len(cand)
@@ -446,13 +455,14 @@ def write_csv(path, cols, rows):
         for r in rows: w.writerow([r.get(c, "") if isinstance(r, dict) else r[i] for i, c in enumerate(cols)])
 
 
-def hourly_profile(asamp):
-    """Average share of members seen contributing, by UTC hour, over the last 7 days. Polls every N hours are spread over the hours they cover."""
+def hourly_profile(asamp, broad=False):
+    """Average share of members seen contributing (broad: seen doing anything), by UTC hour, over the last 7 days. Polls every N hours are spread over the hours they cover."""
     out = {}
     for tag, xs in asamp.items():
         cells = {}
         for x in xs:
-            ts, c, n = x[0], x[1], x[2]; span = max(1, x[3] if len(x) > 3 and x[3] else 1)
+            if broad and len(x) < 5: continue
+            ts, c, n = x[0], (x[4] if broad else x[1]), x[2]; span = max(1, x[3] if len(x) > 3 and x[3] else 1)
             if not n: continue
             for k in range(min(span, 6)):
                 cells.setdefault(int(utc(ts - k * H)[11:13]), []).append(100 * c / n / span)
@@ -569,9 +579,9 @@ def build_latest(keys, run_info):
     table.sort(key=lambda x: x["power"] or 0, reverse=True)
     ch = sorted(all_changes(), key=lambda c: c[0], reverse=True)[:300]
     dump(LATEST / "server.json", {"updated": iso(NOW_TS), "server": CFG["server"], "home": HOME, "days": dates, "series": series, "table": table,
-                                  "hourly": hourly_profile(load("activity.json", {})), "changes": [[iso(c[0]), c[1], c[2], c[3], c[4]] for c in ch], "run": run_info})
+                                  "hourly": hourly_profile(load("activity.json", {})), "hourly_any": hourly_profile(load("activity.json", {}), True), "changes": [[iso(c[0]), c[1], c[2], c[3], c[4]] for c in ch], "run": run_info})
     # players.json (search index) and hist/NN.json (each player's daily history, sharded by uid)
-    shards, index, last = [{} for _ in range(HIST_SHARDS)], {}, {}
+    shards, index, last, k_hist = [{} for _ in range(HIST_SHARDS)], {}, {}, {}
     for i, (date, prows, _) in enumerate(days):
         for r in prows:
             u = r["uid"]
@@ -584,12 +594,23 @@ def build_latest(keys, run_info):
                 at = utc(r["sq_at"])[:10] if r["sq_at"] else date
                 if not e["s"] or e["s"][-1][0] != at: e["s"].append([at, r["sq"]])
             last[u] = [r["name"], r["tag"], r["power"], r["lv"], r["sq"][0] if r["sq"] else None, max(r["sq"]) if r["sq"] else None]
-    index.update(last)  # [name, tag, might, level, squad 1, strongest squad]
+            k_hist.setdefault(u, {})[i] = r["kills"]
+    # extra fields: 7-day might gain (from the tracker's own history, read with each squad lookup), kills, all squads, kills gained over up to 7 days
+    li = len(days) - 1
+    for u, row in last.items():
+        sqd = squads.get(u) or {}
+        g7 = sqd.get("g7") if sqd.get("g7") is not None else (home.get(u) or {}).get("gain7")
+        kh = k_hist.get(u, {}); kn = kh.get(li)
+        ref = next((kh[j] for j in range(max(0, li - 7), li) if kh.get(j) is not None), None)
+        row += [g7, kn, sqd.get("sq") or [], (kn - ref) if kn is not None and ref is not None else None]
+    index.update(last)  # [name, tag, might, level, squad 1, strongest squad, might 7d, kills, squads, kills gained]
     for u, r in roster.items():  # players seen since the last snapshot
         if r.get("tag") and u not in index:
             sq = (squads.get(u) or {}).get("sq") or []
-            index[u] = [r["name"], r["tag"], r.get("power"), r.get("lv"), sq[0] if sq else None, max(sq) if sq else None]
-    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "fields": ["name", "tag", "might", "level", "squad1", "best_squad"], "players": index})
+            g7 = (squads.get(u) or {}).get("g7")
+            index[u] = [r["name"], r["tag"], r.get("power"), r.get("lv"), sq[0] if sq else None, max(sq) if sq else None, g7, r.get("kills"), sq, None]
+    dump(LATEST / "players.json", {"updated": iso(NOW_TS), "shards": HIST_SHARDS, "days": dates, "fields": ["name", "tag", "might", "level", "squad1", "best_squad", "might_7d", "kills", "squads", "kills_gain"],
+                                    "kills_gain_days": min(7, max(0, len(dates) - 1)), "players": index})
     for k, sh in enumerate(shards):
         dump(LATEST / "hist" / f"{k:02d}.json", {"days": dates, "p": sh})
 
