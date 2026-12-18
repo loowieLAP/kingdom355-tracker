@@ -101,7 +101,7 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
 - **Never stored:** map coordinates, shields and online flags that the API also returns.
 
 ## Outputs
-- **The dnc355 site** (GitHub Pages, rebuilt every run): `index.html` is built from the DNC page's public view, so it has every read-only page (caravan, notices, calendar, members, Elixir, opponents, server monitoring, player history, settings) plus an About page with the refresh schedule and the CSVs below. It reads:
+- **The dnc355 site** (GitHub Pages, rebuilt every run): `index.html` is built from the DNC page's public view, so it has every read-only page (caravan, notices, calendar, members, Elixir, opponents, server monitoring with a switch between our server and the KvK enemy's, KvK comparison, player history, settings) plus an About page with the refresh schedule and the CSVs below. It reads:
   - `tracker.json`: DNC player data (`latest/dnc.json`), hourly;
   - `k355/`: a copy of `latest/`, for the server charts;
   - `data.json`: what editors type on the DNC page, from the `pagedata` branch. The DNC page's hourly refresh replaces that branch whenever something changed (players' comments are left out).
