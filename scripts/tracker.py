@@ -575,7 +575,11 @@ def build_latest(keys, run_info):
         prev_tag, prev_tags = now_tag, set(by)
     rows = player_rows()
     table = []
+    kvs = kvk_cfg()[0]
+    def current(tag):  # our own alliances, and the KvK enemy set now (earlier enemies drop out of the table)
+        return ":" not in tag or split_key(tag)[0] == kvs
     for tag, a in allis.items():
+        if not current(tag): continue
         ms = [r for r in rows if r["Alliance"] == tag]
         best = [r["Best squad"] for r in ms if r["Best squad"] != ""]
         table.append({"tag": tag, "server": a.get("server") or str(CFG["server"]), "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": a.get("every", 1), "members": a.get("members"), "power": a.get("power"),
@@ -583,7 +587,7 @@ def build_latest(keys, run_info):
     if days:  # alliances only known from the latest snapshot (e.g. before the first live poll)
         li = len(days) - 1
         for tag, a in (days[-1][2] or {}).items():
-            if any(x["tag"] == tag for x in table) or tag not in series: continue
+            if any(x["tag"] == tag for x in table) or tag not in series or not current(tag): continue
             sr = series[tag]
             table.append({"tag": tag, "server": split_key(tag)[0], "name": a.get("name"), "rank": a.get("rank"), "tier": a.get("tier"), "every": EVERY.get(a.get("tier") or "A", 1),
                           "members": sr["members"][li], "power": a.get("power") or sr["might"][li], "might": sr["might"][li], "sq_med": sr["sq_med"][li],
@@ -599,7 +603,7 @@ def build_latest(keys, run_info):
             if NOW_TS - t <= 7 * D: cnt[int(utc(t)[11:13])] += 1
         watch[u] = cnt
     ch = sorted(all_changes(), key=lambda c: c[0], reverse=True)[:300]
-    dump(LATEST / "server.json", {"updated": iso(NOW_TS), "server": CFG["server"], "home": HOME, "days": dates, "series": series, "table": table,
+    dump(LATEST / "server.json", {"updated": iso(NOW_TS), "server": CFG["server"], "kvk_server": kvs, "home": HOME, "days": dates, "series": series, "table": table,
                                   "hourly": hourly_profile(load("activity.json", {})), "hourly_any": hourly_profile(load("activity.json", {}), True), "watch": watch, "changes": [[iso(c[0]), c[1], c[2], c[3], c[4]] for c in ch], "run": run_info})
     # players.json (search index) and hist/NN.json (each player's daily history, sharded by uid)
     shards, index, last, k_hist, b_hist = [{} for _ in range(HIST_SHARDS)], {}, {}, {}, {}

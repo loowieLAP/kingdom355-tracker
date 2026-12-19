@@ -2834,7 +2834,7 @@ const K3_HINT = {might: "Total might of the alliance's members.", members: "Memb
 const k3L = t => String(t || "").includes(":") ? t.split(":")[1] + " · S" + t.split(":")[0] : String(t || "");
 function k3Home() { return (K3.srv && K3.srv.home) || "DNC"; }
 /* one server at a time: "home" (ours) or the KvK enemy's server number */
-function k3Enemy() { const t = (K3.srv && K3.srv.table) || [], c = {}; for (const a of t) if (a.tag.includes(":")) { const v = a.tag.split(":")[0]; c[v] = (c[v] || 0) + 1; } return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null; }
+function k3Enemy() { const t = (K3.srv && K3.srv.table) || [], c = {}; for (const a of t) if (a.tag.includes(":")) { const v = a.tag.split(":")[0]; c[v] = (c[v] || 0) + 1; } const k = K3.srv && K3.srv.kvk_server; return k && c[k] ? String(k) : Object.keys(c).sort((a, b) => c[b] - c[a])[0] || null; }
 function k3Side() { const e = k3Enemy(); if (!K3.side || (K3.side !== "home" && K3.side !== e)) K3.side = "home"; return K3.side; }
 const k3InSide = (t, side) => side === "home" ? !String(t).includes(":") : String(t).startsWith(side + ":");
 const k3S = t => k3Side() === "home" ? k3L(t) : String(t).split(":").pop();
@@ -3022,7 +3022,7 @@ function kvSides() {
   const t = (K3.srv && K3.srv.table) || [], foes = t.filter(a => a.tag.includes(":"));
   if (!foes.length) return null;
   const cnt = {}; for (const a of foes) { const v = a.tag.split(":")[0]; cnt[v] = (cnt[v] || 0) + 1; }
-  const es = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const es = k3Enemy() || Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
   const by = (a, b) => (b.power || 0) - (a.power || 0);
   const ours = t.filter(a => !a.tag.includes(":")).sort(by).slice(0, KV.n), theirs = foes.filter(a => a.tag.startsWith(es + ":")).sort(by).slice(0, KV.n);
   const idx = (K3.idx && K3.idx.players) || {};
