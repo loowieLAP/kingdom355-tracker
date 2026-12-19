@@ -19,32 +19,50 @@
       "every_hours": [
         2,
         1,
+        1,
         1
       ],
       "count": [
         6,
         6,
+        16,
         16
       ],
-      "_note": "the next alliances by power after tier A: 6 more (our top 10) with 1 or 2 keys, 16 more (our top 20) with 3 keys; every 2 hours with 1 key, every hour with 2 or more"
+      "_note": "the next alliances by power after tier A: 6 more (our top 10) with 1 or 2 keys, 16 more (our top 20) with 3 or 4 keys; every 2 hours with 1 key, every hour with 2 or more"
     },
     "C": {
-      "every_hours": 24,
-      "_note": "every other alliance of 355: read once a day so the ranking stays right; squads only from spare lookups"
+      "every_hours": [
+        24,
+        24,
+        24,
+        6
+      ],
+      "_note": "every other alliance of 355: once a day with up to 3 keys, every 6 hours with 4 (so joins, leaves and activity cover the whole server); squads only from spare lookups"
     },
     "K": {
       "every_hours": [
         2,
         1,
+        1,
         1
       ],
-      "max": 10,
+      "max": [
+        10,
+        10,
+        10,
+        20
+      ],
       "max_tags": 40,
-      "_note": "KvK enemy alliances set on the DNC page's Opponents tab (up to 40 tags): the 10 strongest by might are polled every 2 hours with 1 key, every hour with 2 or more, and get squad lookups"
+      "_note": "KvK enemy alliances set on the DNC page's Opponents tab (up to 40 tags): the strongest by might are polled every 2 hours with 1 key, every hour with 2 or more, and get squad lookups: 10 of them with up to 3 keys, 20 with 4"
     },
     "KC": {
-      "every_hours": 24,
-      "_note": "the other KvK enemy alliances: read once a day so their ranking stays right"
+      "every_hours": [
+        24,
+        24,
+        24,
+        6
+      ],
+      "_note": "the other KvK enemy alliances: once a day with up to 3 keys, every 6 hours with 4"
     }
   },
   "daily_hour_utc": 4,
@@ -63,8 +81,13 @@
     "_rolling_tiers": "Players in these tiers get rolling squad lookups (C = the rest of our server, off by default).",
     "spill_over": true,
     "_spill_over": "Once every player in rolling_tiers has been read today, spare lookups go to the rest of the tracked alliances.",
-    "daily_top_per_side": 150,
-    "_daily_top_per_side": "KvK priority: each side's strongest players by might (ours in the close tiers, the KvK enemy's) get a squad reading every day, before the rotation."
+    "daily_top_per_side": [
+      150,
+      150,
+      150,
+      250
+    ],
+    "_daily_top_per_side": "KvK priority: each side's strongest players by might (ours in the close tiers, the KvK enemy's) get a squad reading every day, before the rotation: 150 a side with up to 3 keys, 250 with 4."
   },
   "daily_limit": 1000,
   "keys": [

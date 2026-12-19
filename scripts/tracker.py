@@ -39,6 +39,12 @@ def every_for(n_keys):
     return out
 
 
+def by_keys(v, default):
+    """A setting that is a number, or a list by number of keys set: [1 key, 2 keys, 3 keys, 4+ keys]."""
+    if v is None: v = default
+    return int(v[min(N_KEYS, len(v)) - 1] if isinstance(v, list) else v)
+
+
 EVERY = every_for(1)
 N_KEYS = 1
 SLACK = 15 * 60  # a run a few minutes early still counts as due
@@ -191,14 +197,12 @@ def tier_map():
         return {t: "A" for t in a}
     others = [t for t in CFG["alliances"] if t not in a]
     others.sort(key=lambda t: (allis.get(t) or {}).get("power") or 0, reverse=True)
-    nb = TIERS.get("B", {}).get("count", 6)
-    if isinstance(nb, list): nb = nb[min(N_KEYS, len(nb)) - 1]  # by number of keys set, like every_hours
-    nb = int(nb)
+    nb = by_keys(TIERS.get("B", {}).get("count"), 6)  # by number of keys set, like every_hours
     out = {**{t: "A" for t in a}, **{t: "B" for t in others[:nb]}, **{t: "C" for t in others[nb:]}}
     server, tags = kvk_cfg()
     keys = [f"{server}:{t}" for t in tags]
     keys.sort(key=lambda k: (allis.get(k) or {}).get("power") or 0, reverse=True)  # unknown ones are read once, then ranked
-    top = int(TIERS.get("K", {}).get("max", 10))
+    top = by_keys(TIERS.get("K", {}).get("max"), 10)
     for i, k in enumerate(keys):
         out[k] = "K" if i < top or not (allis.get(k) or {}).get("at") else "KC"
     return out
@@ -385,7 +389,7 @@ def rolling(keys, budget, tmap):
     order = lambda x: ((squads.get(x[0]) or {}).get("at", 0) // D, -(x[1].get("power") or 0))  # oldest reading first, strongest on ties
     cand = sorted([(u, r) for u, r in roster.items() if r.get("tag") and r["tag"] != HOME and (not only or r["tag"] in only) and not fresh(u)], key=order)
     # KvK priority: each side's strongest players by might are read every day, before the rotation
-    topn = int(SQ.get("daily_top_per_side", 150))
+    topn = by_keys(SQ.get("daily_top_per_side"), 150)
     if topn:
         prio = set()
         for side in (lambda t: ":" not in t, lambda t: ":" in t):

@@ -916,13 +916,14 @@ body.xNoScroll{overflow:hidden}
         <li><b>This site:</b> rebuilt every hour, about 10 minutes past the hour.</li>
         <li><b>Caravan, notices, calendar, Elixir plans and opponents</b> (what editors type on the DNC page): copied over every hour from 09:00 to midnight, Paris time, when something changed.</li>
         <li><b>Members and DNC player data</b> (level, might, activity): every hour. <b>DNC squads:</b> every morning around 05:00.</li>
-        <li><b>Our 20 strongest alliances:</b> member lists every hour, so joins, leaves and activity by hour are hourly. <b>The other alliances of 355:</b> once a day.</li>
-        <li><b>KvK enemy</b> (set on the Opponents page): every alliance listed is read once a day and ranked by might; the 10 strongest are read every hour.</li>
+        <li><b>Our 20 strongest alliances:</b> member lists every hour, so joins, leaves and activity by hour are hourly. <b>The other alliances of 355:</b> every 6 hours.</li>
+        <li><b>KvK enemy</b> (set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.</li>
         <li><b>Alliance Duel and Elixir opponents:</b> their players and squads once a day, around 05:00.</li>
-        <li><b>Squads of everyone else in our top 20 and the enemy's top 10:</b> on rotation, each player about every 1 to 2 days, oldest readings first.</li>
+        <li><b>Each side's 250 strongest players:</b> a squad reading every day, before anyone else.</li>
+        <li><b>Squads of everyone else in our top 20 and the enemy's top 20:</b> on rotation, oldest readings first.</li>
         <li><b>Charts over time</b> (Server monitoring, Player history): one point per day, taken around 05:00. They start on 16 December.</li>
       </ul>
-      <p class="dhint">The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Three members share their keys, and each keeps 200 for their own use. With fewer keys, the site falls back to our top 10 every 2 hours and slower squad rotation.</p>
+      <p class="dhint">The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.</p>
     </article>
     <article class="k3Card"><h3 class="k3H">Downloads</h3>
       <p class="dhint">Spreadsheets of the latest server data, refreshed every hour. They open in Excel or Google Sheets.</p>
@@ -1837,6 +1838,9 @@ function logIt(text) {
    changelog name (aliases/<id>), so people rename themselves in one place. An item can be {text, by} to credit someone else. */
 const OWNER_DEFAULT_NAME = "Loowie";
 const RELEASES = [
+  {date: "2026-12-19", by: "owner", items: [
+    "Server tracker: a fourth key (Arch); with it the enemy's 20 strongest alliances are read every hour, every other alliance on both servers every 6 hours, and each side's 250 strongest players get a squad reading every day",
+  ]},
   {date: "2026-12-18", by: "owner", items: [
     "KvK: every alliance of the enemy server is now followed (36, from an imported list of server 360, including AFP, their 7th strongest), a Whole servers card on the Enemy tab, an \"all alliances\" comparison, and each enemy player's last active time in the watchlist, pop-ups and Player history",
     "KvK comparison: a summary strip with the key figures, and sub-tabs (Overview, Squads, Players, Alliances, Enemy, and Log on the R4 page) instead of one long page; two cards side by side on wide screens; Who can take whom and the enemy watchlist expand with Show more",
@@ -3102,7 +3106,7 @@ function renderKvk() {
   const card = (title, body, hint, key) => `<article class="k3Card"${key ? ` data-kv="${key}"` : ""}><h3 class="k3H">${title}</h3>${hint ? `<p class="dhint">${hint}</p>` : ""}${body}</article>`;
   box.innerHTML = kvCountdown() + `<p class="k3Info"><span>Server data:</span> <b>${esc(k3When(K3.srv.updated))}</b> <span class="refTxt">(${K3_REFRESH})</span></p>`
     + `<article class="k3Card" data-kv="h2h"><h3 class="k3H"><span data-notr>${H}</span> <span class="k3Sub">vs</span> <span data-notr>${E}</span></h3><label class="k3Lab">Compare <select id="kvN">${[5, 10, 20, 99].map(v => `<option value="${v}"${v === KV.n ? " selected" : ""}>${v === 99 ? "all alliances" : `top ${v} alliances`}</option>`).join("")}</select></label>`
-    + `<p class="dhint">Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; only their 10 strongest get squad readings.</p>${leg}<div class="kvVs">${vs}</div>`
+    + `<p class="dhint">Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.</p>${leg}<div class="kvVs">${vs}</div>`
     + `<p class="dhint">Squad readings: <b>${A.sqN}</b> of ${A.members} for us, <b>${B.sqN}</b> of ${B.members} for them. Each side's 150 strongest players are read every day. Percentages compare us with them.</p>`
     + (sqOk ? "" : `<p class="kvNote">⏳ <span>The squad median, mean and 15M+ count aren't comparable yet: one side has squad readings for less than 60% of its players, and squads are read strongest first, which pushes those figures up. They even out as readings come in, usually within a day or two.</span></p>`)
     + (B.act == null ? `<p class="dhint">Activity for a newly set enemy needs a day of hourly readings before it shows.</p>` : "") + `</article>`
@@ -4196,7 +4200,15 @@ fr: {
 "Average sanctuary level": "Niveau de sanctuaire moyen",
 "Active in 24h": "Actifs en 24 h",
 "daily": "quotidien",
-"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Chaque alliance suivie par le tracker sur chaque serveur. « Actifs en 24 h » compte les joueurs ennemis ayant une activité détectée (contributions, points d'activité, éliminations ou puissance) ces dernières 24 heures."
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Chaque alliance suivie par le tracker sur chaque serveur. « Actifs en 24 h » compte les joueurs ennemis ayant une activité détectée (contributions, points d'activité, éliminations ou puissance) ces dernières 24 heures.",
+"every 6 hours.": "toutes les 6 heures.",
+"(set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.": "(définis sur la page Adversaires) : chaque alliance listée est lue toutes les 6 heures et classée par puissance ; les 20 plus fortes sont lues toutes les heures.",
+"Each side's 250 strongest players:": "Les 250 joueurs les plus forts de chaque camp :",
+"a squad reading every day, before anyone else.": "un relevé d'escouades chaque jour, avant tous les autres.",
+"Squads of everyone else in our top 20 and the enemy's top 20:": "Escouades de tous les autres joueurs de notre top 20 et du top 20 ennemi :",
+"on rotation, oldest readings first.": "en rotation, les relevés les plus anciens d'abord.",
+"The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.": "Le tracker autorise 1 000 requêtes par jour et par clé, remises à zéro à 01:00 heure de Paris. Quatre membres partagent leur clé et chacun en garde 200 pour son usage. Avec moins de clés, le site lit moins souvent : avec 3 clés le top 10 ennemi toutes les heures et le reste une fois par jour, avec 1 clé notre top 10 toutes les 2 heures.",
+"Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.": "Les alliances les plus puissantes de chaque camp. La liste ennemie vient des tags saisis sur la page Adversaires ; leurs 20 plus fortes sont lues toutes les heures, avec les escouades."
 },
 ar: {
 "DNC management": "إدارة DNC",
@@ -4878,7 +4890,15 @@ ar: {
 "Average sanctuary level": "متوسط مستوى الملاذ",
 "Active in 24h": "نشطون خلال 24 ساعة",
 "daily": "يوميًا",
-"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "كل تحالف يتتبعه المتتبع في كل خادم. «نشطون خلال 24 ساعة» يعدّ لاعبي العدو الذين رُصد لهم أي نشاط (مساهمات، نقاط نشاط، قتلى أو قوة) في آخر 24 ساعة."
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "كل تحالف يتتبعه المتتبع في كل خادم. «نشطون خلال 24 ساعة» يعدّ لاعبي العدو الذين رُصد لهم أي نشاط (مساهمات، نقاط نشاط، قتلى أو قوة) في آخر 24 ساعة.",
+"every 6 hours.": "كل 6 ساعات.",
+"(set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.": "(تُحدد في صفحة الخصوم): يُقرأ كل تحالف مدرج كل 6 ساعات ويُرتب حسب القوة؛ وتُقرأ أقوى 20 كل ساعة.",
+"Each side's 250 strongest players:": "أقوى 250 لاعبًا لدى كل جانب:",
+"a squad reading every day, before anyone else.": "قراءة فرق كل يوم، قبل أي أحد آخر.",
+"Squads of everyone else in our top 20 and the enemy's top 20:": "فرق بقية اللاعبين في أفضل 20 لدينا وأفضل 20 لدى العدو:",
+"on rotation, oldest readings first.": "بالتناوب، الأقدم قراءةً أولًا.",
+"The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.": "يسمح المتتبع لكل مفتاح بـ 1000 طلب يوميًا، تُعاد عند 01:00 بتوقيت باريس. يشارك أربعة أعضاء مفاتيحهم ويحتفظ كل منهم بـ 200 لاستخدامه. مع مفاتيح أقل يقرأ الموقع بوتيرة أقل: مع 3 مفاتيح أفضل 10 لدى العدو كل ساعة والبقية مرة يوميًا، ومع مفتاح واحد أفضل 10 لدينا كل ساعتين.",
+"Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.": "أقوى تحالفات كل جانب حسب القوة. قائمة العدو مأخوذة من الوسوم المحددة في صفحة الخصوم؛ وتُقرأ أقوى 20 منها كل ساعة مع الفرق."
 },
 ga: {
 "DNC management": "Bainistíocht DNC",
@@ -5560,7 +5580,15 @@ ga: {
 "Average sanctuary level": "Meánleibhéal tearmainn",
 "Active in 24h": "Gníomhach i 24 u",
 "daily": "laethúil",
-"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Gach comhghuaillíocht a rianaíonn an rianaire ar gach freastalaí. Áiríonn \"Gníomhach i 24 u\" imreoirí an namhad a raibh gníomhaíocht ar bith acu (síntiúis, pointí gníomhaíochta, maruithe nó neart) le 24 uair anuas."
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Gach comhghuaillíocht a rianaíonn an rianaire ar gach freastalaí. Áiríonn \"Gníomhach i 24 u\" imreoirí an namhad a raibh gníomhaíocht ar bith acu (síntiúis, pointí gníomhaíochta, maruithe nó neart) le 24 uair anuas.",
+"every 6 hours.": "gach 6 huaire.",
+"(set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.": "(socraithe ar leathanach na gCéilí comhraic): léitear gach comhghuaillíocht ar an liosta gach 6 huaire agus rangaítear iad de réir nirt; léitear an 20 is láidre gach uair.",
+"Each side's 250 strongest players:": "An 250 imreoir is láidre ar gach taobh:",
+"a squad reading every day, before anyone else.": "léamh scuaid gach lá, roimh aon duine eile.",
+"Squads of everyone else in our top 20 and the enemy's top 20:": "Scuadanna gach duine eile inár 20 is fearr agus i 20 is fearr an namhad:",
+"on rotation, oldest readings first.": "ar uainíocht, na léamha is sine ar dtús.",
+"The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.": "Ceadaíonn an rianaire 1,000 iarratas sa lá do gach eochair, athshocraithe ag 01:00 am Pháras. Roinneann ceathrar ball a n-eochracha, agus coinníonn gach duine 200 dá úsáid féin. Le níos lú eochracha, léann an suíomh níos annamh: le 3 eochair an 10 is fearr ag an namhaid gach uair agus an chuid eile uair sa lá, le heochair amháin ár 10 is fearr gach 2 uair.",
+"Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.": "Na comhghuaillíochtaí is láidre ar gach taobh de réir nirt. Tagann liosta an namhad ó na clibeanna ar leathanach na gCéilí comhraic; léitear an 20 is láidre gach uair, le scuadanna."
 },
 es: {
 "DNC management": "Gestión DNC",
@@ -6242,7 +6270,15 @@ es: {
 "Average sanctuary level": "Nivel medio de santuario",
 "Active in 24h": "Activos en 24 h",
 "daily": "diario",
-"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Cada alianza que sigue el rastreador en cada servidor. «Activos en 24 h» cuenta a los jugadores enemigos con alguna actividad detectada (contribuciones, puntos de actividad, bajas o poder) en las últimas 24 horas."
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Cada alianza que sigue el rastreador en cada servidor. «Activos en 24 h» cuenta a los jugadores enemigos con alguna actividad detectada (contribuciones, puntos de actividad, bajas o poder) en las últimas 24 horas.",
+"every 6 hours.": "cada 6 horas.",
+"(set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.": "(puestas en la página Rivales): cada alianza de la lista se lee cada 6 horas y se ordena por poder; las 20 más fuertes se leen cada hora.",
+"Each side's 250 strongest players:": "Los 250 jugadores más fuertes de cada lado:",
+"a squad reading every day, before anyone else.": "una lectura de escuadras cada día, antes que nadie.",
+"Squads of everyone else in our top 20 and the enemy's top 20:": "Escuadras del resto de nuestro top 20 y del top 20 enemigo:",
+"on rotation, oldest readings first.": "por turnos, las lecturas más antiguas primero.",
+"The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.": "El rastreador permite 1.000 consultas al día por clave, reiniciadas a las 01:00 hora de París. Cuatro miembros comparten sus claves y cada uno se guarda 200 para su propio uso. Con menos claves, el sitio lee con menos frecuencia: con 3 claves el top 10 enemigo cada hora y el resto una vez al día, con 1 clave nuestro top 10 cada 2 horas.",
+"Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.": "Las alianzas más fuertes de cada lado por poder. La lista del enemigo sale de las etiquetas de la página Rivales; sus 20 más fuertes se leen cada hora, con escuadras."
 },
 ru: {
 "DNC management": "Управление DNC",
@@ -6924,7 +6960,15 @@ ru: {
 "Average sanctuary level": "Средний уровень святилища",
 "Active in 24h": "Активны за 24 ч",
 "daily": "раз в день",
-"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Каждый альянс, который трекер отслеживает на каждом сервере. «Активны за 24 ч» — игроки врага с любой замеченной активностью (вклад, очки активности, убийства или мощь) за последние 24 часа."
+"Every alliance the tracker follows on each server. \"Active in 24h\" counts enemy players with any detected activity (contributions, activity points, kills or might) in the last 24 hours.": "Каждый альянс, который трекер отслеживает на каждом сервере. «Активны за 24 ч» — игроки врага с любой замеченной активностью (вклад, очки активности, убийства или мощь) за последние 24 часа.",
+"every 6 hours.": "каждые 6 часов.",
+"(set on the Opponents page): every alliance listed is read every 6 hours and ranked by might; the 20 strongest are read every hour.": "(задаются на странице Соперники): каждый альянс из списка читается каждые 6 часов и ранжируется по мощи; 20 сильнейших читаются каждый час.",
+"Each side's 250 strongest players:": "250 сильнейших игроков каждой стороны:",
+"a squad reading every day, before anyone else.": "данные об отрядах каждый день, раньше всех остальных.",
+"Squads of everyone else in our top 20 and the enemy's top 20:": "Отряды всех остальных в нашем топ 20 и топ 20 врага:",
+"on rotation, oldest readings first.": "по очереди, сначала самые старые данные.",
+"The tracker allows each key 1,000 requests a day, reset at 01:00 Paris time. Four members share their keys, and each keeps 200 for their own use. With fewer keys, the site reads less often: with 3 keys the enemy's top 10 hourly and the rest once a day, with 1 key our top 10 every 2 hours.": "Трекер даёт каждому ключу 1000 запросов в день со сбросом в 01:00 по Парижу. Четверо участников делятся ключами, и каждый оставляет 200 для себя. Если ключей меньше, сайт читает реже: с 3 ключами топ 10 врага каждый час, остальные раз в день, с 1 ключом наш топ 10 каждые 2 часа.",
+"Each side's strongest alliances by might. The enemy's list comes from the tags set on the Opponents page; their 20 strongest are read every hour, with squads.": "Сильнейшие альянсы каждой стороны по мощи. Список врага берётся из тегов на странице Соперники; 20 сильнейших читаются каждый час вместе с отрядами."
 }
 };
 /* wording with numbers or names in it */

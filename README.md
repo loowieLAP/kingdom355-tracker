@@ -30,30 +30,31 @@ The project never takes the key below **200 left** (each key's `reserve`), so it
 
 This was checked by simulating three days of hourly runs against a fake API with a 10-alliance KvK enemy. Every day spent exactly 790: 193 member lists of ours, 120 KvK enemy member lists, 98 DNC squads, 91 opponent, 288 rolling.
 
-**More keys:** the schedule adapts to how many key secrets are set (`every_hours` and `count` can be lists `[1 key, 2 keys, 3+ keys]`):
+**More keys:** the schedule adapts to how many key secrets are set (`every_hours`, `count`, `max` and `daily_top_per_side` can be lists `[1 key, 2 keys, 3 keys, 4+ keys]`):
 
-| | 1 key | 3 keys |
-|---|---|---|
-| Our alliances followed closely | top 10 (4 hourly + 6 every 2 h) | **top 20, all hourly** |
-| KvK enemy followed closely | 10 strongest, every 2 h | **10 strongest, hourly** |
-| Rest of 355 and the other enemy tags | once a day | once a day |
+| | 1 key | 3 keys | 4 keys |
+|---|---|---|---|
+| Our alliances followed closely | top 10 (4 hourly + 6 every 2 h) | top 20, all hourly | **top 20, all hourly** |
+| KvK enemy followed closely | 10 strongest, every 2 h | 10 strongest, hourly | **20 strongest, hourly** |
+| Rest of 355 and the other enemy tags | once a day | once a day | **every 6 hours** |
+| Daily squad reading, strongest first | 150 a side | 150 a side | **250 a side** |
 
-Simulated days with 3 keys, our top 20 (~1,775 players) and a 30-tag KvK enemy list (now up to 40) (10 followed closely):
+With 4 keys (3,200 a day), our top 20 and a 40-tag KvK enemy list (20 followed closely):
 
 | Per day | Requests |
 |---|---:|
-| Our member lists (top 20 hourly + the rest daily) | 495 |
-| Other enemy alliances, once a day | 20 |
-| KvK enemy top 10, hourly | 240 |
+| Our member lists (top 20 hourly + the other ~15 every 6 h) | 540 |
+| KvK enemy top 20, hourly | 480 |
+| Other enemy alliances (~20), every 6 h | 80 |
 | DNC squads + AD opponent | 189 |
-| Rolling squads | **~1,450** |
-| **Total** | **2,390** (800 per key) |
+| Squads: each side's 250 strongest daily (500), then the rotation | **~1,900** |
+| **Total** | **3,190** (800 per key, 10 kept as margin) |
 
-The rolling pool (our top 20 + the enemy top 10, about 2,600 players without DNC) is read about **every 2 days**. Outside KvK (no enemy set) it's **every day** for the whole top 20. During KvK, `rolling_only` can put all squads on the enemy's alliances plus our top 10, so they're read daily.
+With 4 keys, the rolling pool (our top 20 + the enemy top 20, about 3,200 players without DNC) is read about **every 2 days**, and the 500 strongest every day. Outside KvK (no enemy set) it's **every day** for the whole top 20. During KvK, `rolling_only` can put all squads on the enemy's alliances plus our top 10, so they're read daily.
 
-**The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 40 of the enemy's tags on the DNC page. Every one is read once a day and ranked by might, and the 10 strongest are followed closely. Nobody needs to work out the top 10.
+**The KvK enemy:** the tracker can't list another server's alliances, so editors type up to 40 of the enemy's tags on the DNC page. Every one is read once a day (every 6 hours with 4 keys) and ranked by might, and the 10 strongest (20 with 4 keys) are followed closely. Nobody needs to work out the top 10.
 
-Each player is read at most once a day. **KvK priority:** each side's 150 strongest players by might (`squads.daily_top_per_side`) are read first every day, so the top of both sides is always fresh and comparable. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`). Every squad lookup also returns the player's might history, which gives their 7-day might growth at no extra cost.
+Each player is read at most once a day. **KvK priority:** each side's 150 strongest players by might (250 with 4 keys; `squads.daily_top_per_side`) are read first every day, so the top of both sides is always fresh and comparable. Once everyone in the close tiers has been read, spare lookups go to the rest (`squads.spill_over`). Every squad lookup also returns the player's might history, which gives their 7-day might growth at no extra cost.
 
 Without a KvK enemy set, that rest of the server gets its squads read too, rotating over a few days.
 
@@ -77,8 +78,8 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 |---|---|
 | `tiers.A.alliances` | each alliance added: **+24** a day (taken from the rolling refresh) |
 | `tiers.B.count` | each alliance moved from C to B: **+11** a day |
-| `tiers.*.every_hours` | a number, or a list by number of keys `[1 key, 2 keys, 3+ keys]`; e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
-| `tiers.K.max`, `tiers.K.max_tags` | how many KvK enemy alliances are followed closely (10), and how many tags are accepted (40) |
+| `tiers.*.every_hours` | a number, or a list by number of keys `[1 key, 2 keys, 3 keys, 4+ keys]` (also for `tiers.B.count`, `tiers.K.max` and `squads.daily_top_per_side`); e.g. tier B every 3 hours instead of 2: **−24** a day; KvK every 6 hours instead of 2: **−80** a day |
+| `tiers.K.max`, `tiers.K.max_tags` | how many KvK enemy alliances are followed closely (10, or 20 with 4 keys), and how many tags are accepted (40) |
 | `squads.rolling_tiers` | whose squads the rolling refresh reads: `["A","B","K"]`; add `"C"` for the whole server (about 1,400 more players) |
 | `squads.rolling_only` | e.g. `["PHX","WAR"]` before KvK: the whole rolling budget goes to those alliances (about 490 squads a day, so each player daily) |
 | `squads.opponents_daily: false` | **+71** a day per opponent for the rolling refresh |
