@@ -45,6 +45,7 @@ jobs:
           LAT_KEY_LOOWIE: ${{ secrets.LAT_KEY_LOOWIE }}
           LAT_KEY_REAPER: ${{ secrets.LAT_KEY_REAPER }}
           LAT_KEY_SHIRO: ${{ secrets.LAT_KEY_SHIRO }}
+          LAT_KEY_ARCH: ${{ secrets.LAT_KEY_ARCH }}
         run: python scripts/tracker.py ${{ inputs.daily && '--daily' || '' }}
       - name: Keep state for the next run
         if: always()

@@ -92,6 +92,7 @@ Each run's spending, broken down by purpose, is in `site/data/meta.json` and `la
 | Loowie | `LAT_KEY_LOOWIE` | 200 | up to 800 a day, first |
 | Reaper | `LAT_KEY_REAPER` | 200 | up to 800 a day, after Loowie's |
 | Shiro | `LAT_KEY_SHIRO` | 200 | up to 800 a day, after Reaper's |
+| Arch | `LAT_KEY_ARCH` | 200 | up to 800 a day, after Shiro's |
 
 Keys are used in that order. A key whose secret isn't set is skipped. The values live only in GitHub secrets, never in this repository. Each extra key adds its requests to the rolling squad refresh: with three keys (up to 2,400 a day), everyone's squads are refreshed about every 1–2 days. To add someone, add an entry under `keys` in `config/alliances.json` and a secret `LAT_KEY_<NAME>`, and add that name to the `env` list in `.github/workflows/tracker.yml`. Each run's spending by key owner is in `run.spent_by_key`.
 
@@ -130,7 +131,7 @@ Keys are used in that order. A key whose secret isn't set is skipped. The values
 The tracker can't list another server's alliances (its map endpoints are Pro-only), so editors type the enemy's tags on the page. It can also be edited here by hand.
 
 ## Setup
-1. **Settings → Secrets and variables → Actions**: add the secrets `LAT_KEY_LOOWIE`, `LAT_KEY_REAPER` and `LAT_KEY_SHIRO`, each with that person's tracker key.
+1. **Settings → Secrets and variables → Actions**: add the secrets `LAT_KEY_LOOWIE`, `LAT_KEY_REAPER`, `LAT_KEY_SHIRO` and `LAT_KEY_ARCH`, each with that person's tracker key.
 2. **Settings → Actions → General → Workflow permissions**: choose **Read and write permissions**.
 3. **Settings → Pages → Source**: choose **GitHub Actions**.
 4. **Actions → Hourly tracker → Run workflow**, and tick "Run the daily pass now" for a first full run.

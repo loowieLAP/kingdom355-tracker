@@ -85,6 +85,12 @@
       "secret": "LAT_KEY_SHIRO",
       "reserve": 200,
       "_note": "Used once Reaper's key reaches its reserve; keeps 200 free for Shiro's own use."
+    },
+    {
+      "owner": "Arch",
+      "secret": "LAT_KEY_ARCH",
+      "reserve": 200,
+      "_note": "Used once Shiro's key reaches its reserve; keeps 200 free for Arch's own use."
     }
   ],
   "alliances": [
