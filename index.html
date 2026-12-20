@@ -1843,7 +1843,7 @@ const OWNER_DEFAULT_NAME = "Loowie";
 const RELEASES = [
   {date: "2026-12-20", by: "owner", items: [
     "Server monitoring: Attack windows for the alliances picked above the charts, the share of each one's members active in every hour of the day, with the KvK enemy's quietest hours in green",
-    "Elixir assignment (R4 page): Copy plan and Image share the hand-made assignment for both phases, the same way as the automatic plan; the tab is no longer marked work in progress"
+    "Elixir assignment (R4 page): Copy plan and Image share the hand-made assignment for both phases, the same way as the automatic plan; the tab is no longer marked work in progress, and the Enemy Portal is now called the Migration Portal"
   ]},
   {date: "2026-12-19", by: "owner", items: [
     "Server tracker: a fourth key (Arch); with it the enemy's 20 strongest alliances are read every hour, every other alliance on both servers every 6 hours, and each side's 250 strongest players get a squad reading every day",
@@ -2223,10 +2223,10 @@ const ASG_OBJ = [
   {k: "ws", short: "Workshop", x: 37, y: 125, c: "#f5a524"}, {k: "side", short: "Observatory", x: 66, y: 166, c: "#a26bf5"}, {k: "t1", short: "Tent 1", x: 37, y: 83, c: "#30a46c"}, {k: "t2", short: "Tent 2", x: 66, y: 36, c: "#4cc38a"},
   {k: "camps", short: "Camps", x: 70, y: 101, c: "#8b98ad", late: 2},
   {k: "castle", short: "Castle", x: 101, y: 101, c: "#f8cb4a", late: 1}, {k: "relics", short: "Relics", x: 101, y: 146, c: "#3e9bf5", late: 1}, {k: "altar", short: "Altar", x: 101, y: 56, c: "#e93d82", late: 1},
-  {k: "eWs", short: "Enemy Workshop", x: 165, y: 77, c: "#e5484d", foe: 1}, {k: "ePortal", short: "Enemy Portal", x: 136, y: 36, c: "#e5484d", foe: 1},
+  {k: "eWs", short: "Enemy Workshop", x: 165, y: 77, c: "#e5484d", foe: 1}, {k: "ePortal", short: "Migration Portal", x: 136, y: 36, c: "#e5484d", foe: 1},
   {k: "eT1", short: "Enemy Tent", x: 165, y: 119, c: "#e5484d", foe: 1}, {k: "eT2", short: "Enemy Tent", x: 136, y: 166, c: "#e5484d", foe: 1}];
-const ASG_LONG = {ws: "Alchemy Workshop", side: "Observatory or Portal", t1: "Tent 1", t2: "Tent 2", camps: "Camps", castle: "Elixir Castle", relics: "War Relics", altar: "Cursed Altar", eWs: "Enemy Workshop", ePortal: "Enemy Portal", eT1: "Enemy Tent (centre side)", eT2: "Enemy Tent (top)"};
-const ASG_SHORTTAG = {ws: "WS", side: "OBS", t1: "T1", t2: "T2", camps: "CMP", castle: "CAS", relics: "REL", altar: "ALT", eWs: "eWS", ePortal: "ePOR", eT1: "eT1", eT2: "eT2"};
+const ASG_LONG = {ws: "Alchemy Workshop", side: "Observatory or Portal", t1: "Tent 1", t2: "Tent 2", camps: "Camps", castle: "Elixir Castle", relics: "War Relics", altar: "Cursed Altar", eWs: "Enemy Workshop", ePortal: "Migration Portal", eT1: "Enemy Tent (centre side)", eT2: "Enemy Tent (top)"};
+const ASG_SHORTTAG = {ws: "WS", side: "OBS", t1: "T1", t2: "T2", camps: "CMP", castle: "CAS", relics: "REL", altar: "ALT", eWs: "eWS", ePortal: "MIG", eT1: "eT1", eT2: "eT2"};
 const ASG = {team: "A", ph: "start", sel: "ws", saved: null, draft: null};
 const asgBlank = () => ({A: {start: {}, battle: {}}, B: {start: {}, battle: {}}});
 const asgCopy = d => { const o = asgBlank(); for (const t of ["A", "B"]) for (const ph of ["start", "battle"]) { const src = (d && d[t] && d[t][ph]) || {}; for (const k of Object.keys(src)) if (ASG_LONG[k] && Array.isArray(src[k])) o[t][ph][k] = src[k].filter(x => typeof x === "string").slice(0, 60); } return o; };
@@ -2626,11 +2626,11 @@ function renderElx() {
 let IMG = null;
 const ELX_TIPS = ["Be online and at your start spot 5 minutes before the event begins.", "Fill a building in its first 60 seconds: it only pays after that, and a full garrison is hard to break.", "Stay on your assigned spot. If you need to move, ask in alliance chat first.", "At 10 minutes the Castle team moves in together; everyone else holds their building.", "From 13 minutes, send spare squads to the Camps.", "Keep your troops busy: heal and send them out again instead of leaving them idle.", "Call out enemy attacks in alliance chat, with the place they're hitting.", "Can't make it? Tell an R4 as early as possible so a substitute can take your spot."];
 /* plan picture: two battlefield maps (start and battle) with each group's players; map positions from the event's coordinates, our side drawn on the west */
-const ELX_RC = {"Strike Team": "#e5484d", "Alchemy Workshop": "#f5a524", "Observatory or Portal": "#a26bf5", "Tent 1": "#30a46c", "Tent 2": "#4cc38a", "Elixir Castle": "#f8cb4a", "War Relics": "#3e9bf5", "Cursed Altar": "#e93d82", "Camps": "#8b98ad", "Subs": "#6c7a91", "Enemy Workshop": "#e5484d", "Enemy Portal": "#e5484d", "Enemy Tent (centre side)": "#e5484d", "Enemy Tent (top)": "#e5484d", "Not placed yet": "#53668a"};
+const ELX_RC = {"Strike Team": "#e5484d", "Alchemy Workshop": "#f5a524", "Observatory or Portal": "#a26bf5", "Tent 1": "#30a46c", "Tent 2": "#4cc38a", "Elixir Castle": "#f8cb4a", "War Relics": "#3e9bf5", "Cursed Altar": "#e93d82", "Camps": "#8b98ad", "Subs": "#6c7a91", "Enemy Workshop": "#e5484d", "Migration Portal": "#e5484d", "Enemy Tent (centre side)": "#e5484d", "Enemy Tent (top)": "#e5484d", "Not placed yet": "#53668a"};
 const ELX_MAP = [
   {x: 101, y: 101, role: "Elixir Castle", short: "Castle", late: 1}, {x: 101, y: 146, role: "War Relics", short: "Relics", late: 1}, {x: 101, y: 56, role: "Cursed Altar", short: "Altar", late: 1},
   {x: 37, y: 125, role: "Alchemy Workshop", short: "Workshop"}, {x: 66, y: 166, role: "Observatory or Portal", short: "Observatory"}, {x: 37, y: 83, role: "Tent 1", short: "Tent 1"}, {x: 66, y: 36, role: "Tent 2", short: "Tent 2"},
-  {x: 165, y: 77, role: "Enemy Workshop", short: "Workshop", foe: 1}, {x: 136, y: 36, role: "Enemy Portal", short: "Portal", foe: 1}, {x: 165, y: 119, role: "Enemy Tent (centre side)", short: "Tent", foe: 1}, {x: 136, y: 166, role: "Enemy Tent (top)", short: "Tent", foe: 1, raid: 1}];
+  {x: 165, y: 77, role: "Enemy Workshop", short: "Workshop", foe: 1}, {x: 136, y: 36, role: "Migration Portal", short: "Portal", foe: 1}, {x: 165, y: 119, role: "Enemy Tent (centre side)", short: "Tent", foe: 1}, {x: 136, y: 166, role: "Enemy Tent (top)", short: "Tent", foe: 1, raid: 1}];
 function planImage(t, trigger) {
   const tr = x => { try { const y = i18nOne(x); return y == null ? x : y; } catch (e) { return x; } };
   const W = 1080, pad = 48, gap = 24, cardW = (W - pad * 2 - gap) / 2, mapH = 540, c = document.createElement("canvas"), g = c.getContext("2d");
@@ -3825,7 +3825,7 @@ fr: {
 "Everyone has a spot.": "Tout le monde a une place.",
 "Place the Elixir players on the map by hand and share the plan as text or a picture": "Placer les joueurs élixir sur la carte à la main et partager le plan en texte ou en image",
 "Enemy Workshop": "Atelier ennemi",
-"Enemy Portal": "Portail ennemi",
+"Migration Portal": "Portail de migration",
 "Enemy Tent": "Tente ennemie",
 "Enemy Tent (centre side)": "Tente ennemie (côté centre)",
 "Enemy Tent (top)": "Tente ennemie (haut)",
@@ -4518,7 +4518,7 @@ ar: {
 "Everyone has a spot.": "لكل لاعب مكان.",
 "Place the Elixir players on the map by hand and share the plan as text or a picture": "وزّع لاعبي الإكسير على الخريطة يدويًا وشارك الخطة نصًا أو صورة",
 "Enemy Workshop": "ورشة العدو",
-"Enemy Portal": "بوابة العدو",
+"Migration Portal": "بوابة الهجرة",
 "Enemy Tent": "خيمة العدو",
 "Enemy Tent (centre side)": "خيمة العدو (جهة المركز)",
 "Enemy Tent (top)": "خيمة العدو (الأعلى)",
@@ -5378,7 +5378,7 @@ ga: {
 "Everyone has a spot.": "Tá áit ag gach duine.",
 "Place the Elixir players on the map by hand and share the plan as text or a picture": "Cuir imreoirí an Eilicsir ar an léarscáil de láimh agus roinn an plean mar théacs nó mar phictiúr",
 "Enemy Workshop": "Ceardlann an namhad",
-"Enemy Portal": "Tairseach an namhad",
+"Migration Portal": "Tairseach imirce",
 "Enemy Tent": "Puball an namhad",
 "Enemy Tent (centre side)": "Puball an namhad (taobh an lárionaid)",
 "Enemy Tent (top)": "Puball an namhad (barr)",
@@ -5904,7 +5904,7 @@ es: {
 "Everyone has a spot.": "Todos tienen puesto.",
 "Place the Elixir players on the map by hand and share the plan as text or a picture": "Coloca a mano a los jugadores de Elixir en el mapa y comparte el plan como texto o imagen",
 "Enemy Workshop": "Taller enemigo",
-"Enemy Portal": "Portal enemigo",
+"Migration Portal": "Portal de migración",
 "Enemy Tent": "Tienda enemiga",
 "Enemy Tent (centre side)": "Tienda enemiga (lado del centro)",
 "Enemy Tent (top)": "Tienda enemiga (arriba)",
@@ -6597,7 +6597,7 @@ ru: {
 "Everyone has a spot.": "У всех есть место.",
 "Place the Elixir players on the map by hand and share the plan as text or a picture": "Расставьте игроков Эликсира на карте вручную и поделитесь планом текстом или картинкой",
 "Enemy Workshop": "Мастерская врага",
-"Enemy Portal": "Портал врага",
+"Migration Portal": "Портал миграции",
 "Enemy Tent": "Палатка врага",
 "Enemy Tent (centre side)": "Палатка врага (у центра)",
 "Enemy Tent (top)": "Палатка врага (сверху)",
